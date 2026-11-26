@@ -1280,7 +1280,94 @@ fn read_vix_history(path: &str) -> Result<Vec<(NaiveDate, f64)>, String> {
 
 // S063: long the risk asset while the short VIX MA sits below the long VIX MA
 // (entry also needs VIX falling over `vix_fall_window`); flat/defensive otherwise.
+fn s063_confirmation(close: &[f64], volume: &[f64], mode: &str, window: usize) -> Vec<bool> {
+    let n = close.len();
+    match mode {
+        "" | "none" => vec![true; n],
+        "volume" => {
+            let mean = rolling_mean(volume, window);
+            (0..n).map(|t| mean[t] > 0.0 && volume[t] >= mean[t]).collect()
+        }
+        "ema" => {
+            let average = crate::ta_indicators::ema(close, window);
+            (0..n).map(|t| close[t] > average[t]).collect()
+        }
+        "volumatic_trend" => {
+            let mut filtered = vec![f64::NAN; n];
+            for t in 3..n {
+                filtered[t] = (close[t - 3] + 2.0 * close[t - 2]
+                    + 2.0 * close[t - 1] + close[t]) / 6.0;
+            }
+            let slow = crate::ta_indicators::ema(&filtered, window);
+            let fast = crate::ta_indicators::ema(close, window);
+            (0..n).map(|t| t > 0 && slow[t - 1] < fast[t]).collect()
+        }
+        "vidya" => {
+            // CMO-adaptive average, price-seeded; not a copy of the Pine bands/volume study.
+            let mut adaptive = vec![f64::NAN; n];
+            let alpha = 2.0 / (window as f64 + 1.0);
+            let mut state = f64::NAN;
+            for t in 10..n {
+                let changes: Vec<_> = (t - 9..=t).map(|u| close[u] - close[u - 1]).collect();
+                if changes.iter().any(|v| !v.is_finite()) {
+                    state = f64::NAN;
+                    continue;
+                }
+                let movement: f64 = changes.iter().map(|v| v.abs()).sum();
+                let cmo = if movement > 0.0 {
+                    changes.iter().sum::<f64>().abs() / movement
+                } else { 0.0 };
+                state = if state.is_finite() {
+                    alpha * cmo * close[t] + (1.0 - alpha * cmo) * state
+                } else { close[t] };
+                adaptive[t] = state;
+            }
+            let average = rolling_mean(&adaptive, 15);
+            (0..n).map(|t| close[t] > average[t]).collect()
+        }
+        _ => unreachable!("confirmation mode validated"),
+    }
+}
+
+fn s063_manage_weights(weights: &mut [f64], close: &[f64], trailing_pct: f64) {
+    let mut peak = 0.0f64;
+    let mut previous = 0.0f64;
+    let mut stopped = 0.0f64;
+    for t in 0..weights.len() {
+        let desired = weights[t];
+        let sign = if desired == 0.0 { 0.0 } else { desired.signum() };
+        if sign != stopped {
+            stopped = 0.0;
+        }
+        if trailing_pct > 0.0 && previous != 0.0 && close[t].is_finite() {
+            let direction = previous.signum();
+            peak = if direction > 0.0 { peak.max(close[t]) } else { peak.min(close[t]) };
+            let hit = if direction > 0.0 {
+                close[t] <= peak * (1.0 - trailing_pct / 100.0)
+            } else {
+                close[t] >= peak * (1.0 + trailing_pct / 100.0)
+            };
+            if hit && sign == direction {
+                stopped = direction;
+            }
+        }
+        weights[t] = if stopped != 0.0 && sign == stopped { 0.0 } else { desired };
+        if previous == 0.0 || weights[t] == 0.0 || weights[t].signum() != previous.signum() {
+            peak = close[t];
+        }
+        previous = weights[t];
+    }
+}
+
 pub fn compute_s063_signals(panel: &Panel, cfg: &Config) -> Result<Signals, String> {
+    if !matches!(cfg.s063_confirmation.as_str(), "" | "none" | "ema" | "volume" | "vidya" | "volumatic_trend")
+        || cfg.s063_confirmation_window == 0
+        || !cfg.s063_trailing_pct.is_finite()
+        || !(0.0..100.0).contains(&cfg.s063_trailing_pct)
+        || !matches!(cfg.s063_position.as_str(), "" | "long_flat" | "short_flat" | "long_short")
+    {
+        return Err("S063 invalid confirmation, window, trailing percentage, or position mode".into());
+    }
     if !matches!(cfg.regime_mode.as_str(), "hysteresis" | "strict") {
         return Err(format!(
             "S063 regime_mode must be hysteresis|strict, got {:?}",
@@ -1298,6 +1385,9 @@ pub fn compute_s063_signals(panel: &Panel, cfg: &Config) -> Result<Signals, Stri
         "" | "cash" | "CASH" => None,
         name => Some(symbol_index(panel, name)?),
     };
+    if defensive.is_some() && matches!(cfg.s063_position.as_str(), "short_flat" | "long_short") {
+        return Err("S063 short controls require cash risk-off".into());
+    }
     let n = panel.dates.len();
     let vix = read_vix_history(&cfg.vix_file)?;
     let vix_close: Vec<f64> = vix.iter().map(|row| row.1).collect();
@@ -1309,6 +1399,8 @@ pub fn compute_s063_signals(panel: &Panel, cfg: &Config) -> Result<Signals, Stri
         vec![f64::NAN; n]
     };
     let mut result = blank_signals(panel, "vix_ma_spread");
+    let confirmed = s063_confirmation(&panel.close[risk], &panel.volume[risk],
+        &cfg.s063_confirmation, cfg.s063_confirmation_window);
     let mut weights = vec![vec![0.0; n]; panel.symbols.len()];
     let mut long = false;
     let mut vi = 0usize;
@@ -1333,7 +1425,7 @@ pub fn compute_s063_signals(panel: &Panel, cfg: &Config) -> Result<Signals, Stri
         result.rsi[risk][t] = ms - ml;
         let vix_falling = cfg.vix_fall_window == 0
             || (vi >= cfg.vix_fall_window && vx < vix_close[vi - cfg.vix_fall_window]);
-        let enter = ms < ml && vix_falling;
+        let enter = ms < ml && vix_falling && confirmed[t];
         let exit = ms > ml;
         let level_off = cfg.vix_level_exit > 0.0 && vx > cfg.vix_level_exit;
         let price_ok = cfg.price_sma_gate == 0
@@ -1341,7 +1433,7 @@ pub fn compute_s063_signals(panel: &Panel, cfg: &Config) -> Result<Signals, Stri
         long = if cfg.regime_mode == "strict" || !long {
             enter && price_ok && !level_off
         } else {
-            !(exit || level_off || !price_ok)
+            !(exit || level_off || !price_ok || !confirmed[t])
         };
         weights[risk][t] = if long { 1.0 } else { 0.0 };
         result.signal[risk][t] = long;
@@ -1350,9 +1442,63 @@ pub fn compute_s063_signals(panel: &Panel, cfg: &Config) -> Result<Signals, Stri
             result.signal[d][t] = !long;
         }
     }
+    if cfg.s063_position == "short_flat" || cfg.s063_position == "long_short" {
+        for t in 0..n {
+            if result.rsi[risk][t].is_finite() {
+                weights[risk][t] = if weights[risk][t] > 0.0 {
+                    if cfg.s063_position == "long_short" { 1.0 } else { 0.0 }
+                } else { -1.0 };
+            }
+        }
+    }
+    s063_manage_weights(&mut weights[risk], &panel.close[risk], cfg.s063_trailing_pct);
+    for t in 0..n {
+        result.signal[risk][t] = weights[risk][t] != 0.0;
+        if let Some(d) = defensive {
+            if result.rsi[risk][t].is_finite() {
+                weights[d][t] = if weights[risk][t] == 0.0 { 1.0 } else { 0.0 };
+                result.signal[d][t] = weights[d][t] != 0.0;
+            }
+        }
+    }
     result.trade_weights = Some(weights);
     result.benchmark_returns = benchmark_returns(panel, &cfg.risk_symbol);
     Ok(result)
+}
+
+#[cfg(test)]
+mod s063_iteration_tests {
+        use super::*;
+
+        #[test]
+        fn confirmation_is_causal_and_warms_up() {
+            let close: Vec<f64> = (0..100).map(|t| 100.0 + t as f64).collect();
+            for mode in ["ema", "vidya", "volumatic_trend", "volume"] {
+                let full = s063_confirmation(&close, &vec![100.0; 100], mode, 20);
+                let prefix = s063_confirmation(&close[..60], &vec![100.0; 60], mode, 20);
+                assert_eq!(&full[..60], prefix.as_slice(), "{mode}");
+                assert!(!full[0], "{mode}");
+                assert!(full[99], "{mode}");
+            }
+        }
+
+        #[test]
+        fn trailing_exit_stays_flat_until_regime_resets_and_is_symmetric() {
+            let close = [100.0, 110.0, 103.0, 105.0, 104.0, 103.0];
+            let mut long = [1.0, 1.0, 1.0, 1.0, 0.0, 1.0];
+            s063_manage_weights(&mut long, &close, 5.0);
+            assert_eq!(long, [1.0, 1.0, 0.0, 0.0, 0.0, 1.0]);
+            let mut short = [-1.0, -1.0, -1.0, -1.0, 0.0, -1.0];
+            s063_manage_weights(&mut short, &[100.0, 90.0, 96.0, 94.0, 94.0, 93.0], 5.0);
+            assert_eq!(short, [-1.0, -1.0, 0.0, 0.0, 0.0, -1.0]);
+        }
+
+        #[test]
+        fn disabled_management_preserves_baseline_weights() {
+            let mut weights = [0.0, 1.0, 1.0, 0.0, 1.0];
+            s063_manage_weights(&mut weights, &[100.0, 110.0, 50.0, 90.0, 100.0], 0.0);
+            assert_eq!(weights, [0.0, 1.0, 1.0, 0.0, 1.0]);
+        }
 }
 
 pub fn s063_trades(

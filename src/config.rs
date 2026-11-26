@@ -428,6 +428,14 @@ pub struct Config {
     pub price_sma_gate: usize,
     #[serde(default)]
     pub vix_level_exit: f64,
+    #[serde(default)]
+    pub s063_confirmation: String,
+    #[serde(default = "d_vix_ma_short")]
+    pub s063_confirmation_window: usize,
+    #[serde(default)]
+    pub s063_trailing_pct: f64,
+    #[serde(default)]
+    pub s063_position: String,
     #[serde(default = "d_setup_mode")]
     pub setup_mode: String,
     #[serde(default)]

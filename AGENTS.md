@@ -9,3 +9,17 @@
 - Plot the cumulative log returns of the benchmark such as SPY or QQQ alongside the strategy's cumulative log returns to visualize performance.
 - When refactoring code or adding new features, make sure to update the documentation and examples especially in the docs\strategies\Trading Strategy Catalog (105 strategies, markdown).md file or any other relevant documentation.
 - always implement strategies with the rules from .devin/skills/implement_strat/SKILL.md
+
+## S063 control-study tools
+
+- `tools\prepare_s063_data.py --output-dir <fresh-study-dir>` validates/downloads
+  raw/TR/actions and fixed cross-asset inputs; invalid feeds remain explicitly blocked.
+- `tools\iterate_s063.py --output-dir <study-dir> --phase dev` runs the registered
+  100-variant S063 control grid and selects on five forward DEV folds.
+  Run `--phase report` only after selection to report TEST and fixed external controls.
+  It writes the workbook, HTML/SVG dashboards, individual trades, and trial records.
+  Summary trade statistics exclude partition-crossing trades. Paper-scale rows replay
+  only the frozen baseline/winner. HTML headers support resizing, sorting and filters.
+- S063 remains demoted. Never select on TEST or tune BNB/XRP/DOGE/ADA/LINK.
+  DEV reselection after opening TEST and modified registered input snapshots are rejected.
+- Use `requirements-data.txt` for repeatable Python setup (including workbook dependencies).
