@@ -11,6 +11,49 @@ Another goal is to live trade these and publish live results.
 
 ## Usage
 
+### Active research tools
+
+- [`tradingview_algo_scraper`](tools/tradingview_algo_scraper.py): download the published
+  source of a publicly open-source TradingView indicator or strategy. Default output:
+  `scripts\pinescript\<descriptive_title>__<publication_id>.pine`, plus a provenance
+  `.metadata.json` sidecar with publication/version and SHA-256. Source text, attribution,
+  and license notices are preserved unchanged. Protected/invite-only scripts, malformed
+  responses, and existing output files are rejected with a nonzero exit; there is no login,
+  browser installation, or new dependency. This uses TradingView's current public page
+  metadata/source endpoint, not a supported API; site changes may require maintenance.
+  Legacy numeric publication IDs and Pine v1 sources without a version directive are
+  supported without rewriting or upgrading the downloaded code.
+
+```powershell
+# Volumatic VIDYA by BigBeluga; default destination is scripts\pinescript
+& 'C:\data\envs\trading_framework\Scripts\python.exe' tools\tradingview_algo_scraper.py 'https://www.tradingview.com/script/llhVjhA5-Volumatic-Variable-Index-Dynamic-Average-BigBeluga/'
+# Choose a directory or an explicit .pine file (mutually exclusive)
+& 'C:\data\envs\trading_framework\Scripts\python.exe' tools\tradingview_algo_scraper.py '<TradingView script URL>' --output-dir 'C:\path\to\pinescript'
+& 'C:\data\envs\trading_framework\Scripts\python.exe' tools\tradingview_algo_scraper.py '<TradingView script URL>' --output-file 'C:\path\to\indicator.pine'
+```
+
+Public source visibility is not a license to reuse commercially or republish. Volumatic
+VIDYA is **CC BY-NC-SA 4.0**: retain BigBeluga attribution, respect the noncommercial and
+share-alike terms, and follow TradingView's publication rules. Review each script's own
+license before reuse. Downloading does not compile or validate Pine or establish a trading edge.
+
+The [Pine source collection](scripts/pinescript/) contains the 16 requested methods,
+including the original Volumatic VIDYA. Named-author publications match their requested
+authors. Three requests did not identify an author/publication; these public implementations
+are research equivalents, not verified sources of the supplied rankings or profit factors:
+
+| Requested method | Saved implementation | Differences |
+| --- | --- | --- |
+| Williams Alligator | [Williams Alligator by fullcircledesignandprinting](scripts/pinescript/williams_alligator__Otr72H8f.pine) | Standard SMMA lengths 13/8/5 and offsets 8/5/3; adds optional crossover signals. |
+| EMA 9/21 Cross | [EMA Crossover Candle Color 9/21 by Cag100](scripts/pinescript/ema_crossover_candle_color_9_21__tyBCXglL.pine) | EMA crossover implementation with candle coloring. |
+| Donchian Channels | [Donchian Channels [Gu5] by gu5tavo71](scripts/pinescript/donchian_channels_gu5__Cc7xGmYO.pine) | Channel implementation with directional coloring and additional display options. |
+
+Money Flow Profile, Ultimate RSI, Volume SuperTrend AI, and Volumatic VIDYA carry
+CC BY-NC-SA 4.0 notices; the saved Donchian implementation carries CC BY-NC 4.0.
+These prohibit commercial reuse. Other scripts have different terms; a missing explicit
+source-header license does not grant unrestricted reuse. Original notices and provenance
+are retained in every download.
+
 ```bash
 # run the S006 baseline and its configured robustness variants with timing profiling
 cargo run --release -- --strategy s006_double_7s --variant lb5,lb10,stop3atr --profile

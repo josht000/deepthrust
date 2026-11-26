@@ -1,6 +1,6 @@
 ---
 name: implement_strat
-description: Implement one trading strategy from a source document (usually an S-numbered entry in docs/strategies/Trading Strategy Catalog) into signals.rs as a registered study, run it and all registered variants, mark the source doc's table of contents IMPLEMENTED, and record a reproduce command. Use when asked to implement, backtest, or study a numbered/named strategy from the catalog or another spec doc.
+description: Implement one trading strategy from a source document into signals.rs as a registered study, run it and all registered variants, mark the source doc's table of contents IMPLEMENTED, and record a reproduce command. Use when asked to implement, backtest, or study a numbered/named strategy from the catalog or another spec doc.
 ---
 
 # implement_strat
@@ -71,18 +71,26 @@ alongside other agents: minimal diffs, no refactors, no long comments.
    lives, baseline-vs-winner results table (dev/test total, skill, Sharpe,
    max DD, trades dev, trades test), and ALWAYS a `Reproduce:` line with the exact command(s).
    Keep it as terse as the S075 entry.
-4. Update the results/all_trade_metrics.csv with the following header: study,variant,win_pct,mean_ret_pct,pf,sharpe,max_dd_pct,fill,period,days,trades,total_log,trend,trend_beta,beta,beta_t,avg_fraction_invested,avg_positions,turnover_annual,bias,cagr_pct,avg_hold,random_pick_universe,random_p_universe,skill_vs_universe,random_pick_pool,random_p_pool,skill_vs_pool,skill,skill_pct,skill_pct_random,skill_lo,skill_hi,skill_p
-5. Do not include extranious information in the report such as "This is a daily-open execution scenario, not verified intraday execution." We know that because it's a backtest. Do not include common knowledge or assumptions that are already understood from the context. Use common language. 
+4. Update the results/all_trade_metrics.csv with the following header: study,variant,win_pct,
+   mean_ret_pct,pf,sharpe,max_dd_pct,fill,period,days,trades,total_log,trend,trend_beta,beta,beta_t,
+   avg_fraction_invested,avg_positions,turnover_annual,bias,cagr_pct,avg_hold,random_pick_universe,
+   random_p_universe,skill_vs_universe,random_pick_pool,random_p_pool,skill_vs_pool,skill,skill_pct,
+   skill_pct_random,skill_lo,skill_hi,skill_p
+5. Do not include extranious information in the report such as "This is a daily-open execution 
+   scenario, not verified intraday execution." We know that because it's a backtest. Do not include
+   common knowledge or assumptions that are already understood from the context. Use common language. 
 
 ## Hard rules
 - Minimal changes only. No refactors, no drive-by cleanups, no long notes or
   verbose comments in code — other agents work in this tree concurrently.
+- New functions should have 
 - If you notice refactoring that SHOULD have been done, do not do it: leave the
   user a short note describing it.
 - NEVER use the Schwab API for real trades — data only.
 - If final dev OR test Sharpe > 2 or profit factor > 2, call it out to the user
   explicitly — this is important and unusual; also sanity-check for leakage
   before celebrating.
-- If a strategy or variant beats the benchmark by 10% margin, explicitly call it out to the user in the report.
+- If a strategy or variant beats the benchmark by 10% margin, explicitly call it out 
+  to the user in the report.
 - End with a short report: what was implemented, source discrepancies found,
   baseline result, best variant (dev-selected), one-shot test result, if outperformance vs benchmark by 10% margin, and the reproduce command.

@@ -1,0 +1,76 @@
+//@version=5
+indicator(title="Williams Alligator [Complete]", shorttitle="Alligator", overlay=true)
+
+// ==========================================
+// 1. INPUTS
+// ==========================================
+group_jaw   = "Jaw Settings (Blue Line)"
+jawLen      = input.int(13, minval=1, title="Jaw Length", group=group_jaw)
+jawOffset   = input.int(8, minval=1, title="Jaw Offset", group=group_jaw)
+
+group_teeth = "Teeth Settings (Red Line)"
+teethLen    = input.int(8, minval=1, title="Teeth Length", group=group_teeth)
+teethOffset = input.int(5, minval=1, title="Teeth Offset", group=group_teeth)
+
+group_lips  = "Lips Settings (Green Line)"
+lipsLen     = input.int(5, minval=1, title="Lips Length", group=group_lips)
+lipsOffset  = input.int(3, minval=1, title="Lips Offset", group=group_lips)
+
+showSignals = input.bool(true, title="Show Buy/Sell Signals", tooltip="Signals based on Lips crossing over Teeth/Jaw")
+
+// ==========================================
+// 2. CALCULATIONS (SMMA)
+// ==========================================
+// The Alligator uses Smoothed Moving Averages (SMMA) based on the median price (hl2)
+
+smma(src, length) =>
+    var float smma = na
+    if na(smma)
+        smma := ta.sma(src, length)
+    else
+        smma := (smma[1] * (length - 1) + src) / length
+    smma
+
+// Calculate Moving Averages on Median Price ((High+Low)/2)
+jaw   = smma(hl2, jawLen)
+teeth = smma(hl2, teethLen)
+lips  = smma(hl2, lipsLen)
+
+// ==========================================
+// 3. PLOTTING
+// ==========================================
+
+// Plot the lines with the specific offsets required by Bill Williams
+plot(jaw,   title="Jaw (Blue)",   color=color.blue,  linewidth=2, offset=jawOffset)
+plot(teeth, title="Teeth (Red)",  color=color.red,   linewidth=1, offset=teethOffset)
+plot(lips,  title="Lips (Green)", color=color.green, linewidth=1, offset=lipsOffset)
+
+// ==========================================
+// 4. SIGNAL LOGIC
+// ==========================================
+
+// To detect crossovers, we must shift the data back by the offset so we are comparing 
+// the lines as they appear visually on the current bar.
+vis_jaw   = jaw[jawOffset]
+vis_teeth = teeth[teethOffset]
+vis_lips  = lips[lipsOffset]
+
+// Bullish: Lips > Teeth > Jaw
+isEatingOpen = vis_lips > vis_teeth and vis_teeth > vis_jaw
+
+// Bearish: Lips < Teeth < Jaw
+isEatingDown = vis_lips < vis_teeth and vis_teeth < vis_jaw
+
+// Crossover Signals
+buySignal  = ta.crossover(vis_lips, vis_teeth) and isEatingOpen
+sellSignal = ta.crossunder(vis_lips, vis_teeth) and isEatingDown
+
+// Plot Signals
+plotshape(showSignals and buySignal, title="Buy Signal", style=shape.triangleup, location=location.belowbar, color=color.green, size=size.small, text="BUY")
+plotshape(showSignals and sellSignal, title="Sell Signal", style=shape.triangledown, location=location.abovebar, color=color.red, size=size.small, text="SELL")
+
+// ==========================================
+// 5. ALERTS
+// ==========================================
+alertcondition(buySignal, title="Alligator Buy", message="Alligator Buy Signal Detected")
+alertcondition(sellSignal, title="Alligator Sell", message="Alligator Sell Signal Detected")

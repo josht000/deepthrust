@@ -1,0 +1,14 @@
+{
+  "publication_url": "https://www.tradingview.com/script/zVhoDQME/",
+  "publication_id": "zVhoDQME",
+  "title": "Optimized Trend Tracker",
+  "pine_id": "PUB;NBOLc1UjIKuxR1GvpdezORPeqIhY7FpU",
+  "published_version": 3,
+  "source_version": "3.0",
+  "script_type": "study",
+  "script_access": "open_no_auth",
+  "downloaded_utc": "2026-11-25T23:54:52.399299+00:00",
+  "source_sha256": "cbaebc770fe94387e3fa30579ae0035fdffbb9fe83b0b9de7ca9bbe99096b889",
+  "source_bytes": 6022,
+  "license_note": "Original source and license notices preserved unchanged. Open-source visibility does not waive author licensing or TradingView reuse rules."
+}

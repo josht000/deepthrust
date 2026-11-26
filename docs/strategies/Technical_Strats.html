@@ -1,0 +1,1321 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DeepThrust Technical Analysis Methods Catalog</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #08111d;
+      --panel: #101d2d;
+      --panel-2: #15253a;
+      --line: #29405b;
+      --text: #e8eef6;
+      --muted: #9db0c7;
+      --accent: #57c7ff;
+      --accent-2: #7ee2b8;
+      --warn: #ffc866;
+      --excluded: #ff9b94;
+      --shadow: 0 18px 50px rgb(0 0 0 / 24%);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 12% 0%, rgb(38 103 145 / 25%), transparent 32rem),
+        linear-gradient(180deg, #0b1726 0%, var(--bg) 70%);
+      color: var(--text);
+      font: 16px/1.62 system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    a:hover { color: #a9e6ff; }
+
+    .shell {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 44px 0 80px;
+    }
+
+    header {
+      display: grid;
+      gap: 20px;
+      padding: 30px;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: linear-gradient(145deg, rgb(21 37 58 / 96%), rgb(10 24 40 / 96%));
+      box-shadow: var(--shadow);
+    }
+
+    h1, h2, h3, p { margin-top: 0; }
+    h1 {
+      max-width: 900px;
+      margin-bottom: 8px;
+      font-size: clamp(2.1rem, 6vw, 4.6rem);
+      line-height: 1;
+      letter-spacing: -0.055em;
+    }
+    h2 {
+      margin-bottom: 18px;
+      font-size: clamp(1.55rem, 3vw, 2.25rem);
+      letter-spacing: -0.035em;
+    }
+    h3 { margin-bottom: 10px; font-size: 1.12rem; }
+    .eyebrow {
+      margin-bottom: 2px;
+      color: var(--accent-2);
+      font-size: .78rem;
+      font-weight: 800;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+    }
+    .lede { max-width: 920px; margin-bottom: 0; color: #c6d3e2; font-size: 1.08rem; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .stat {
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgb(8 17 29 / 54%);
+    }
+    .stat strong { display: block; color: var(--accent-2); font-size: 1.45rem; }
+    .stat span { color: var(--muted); font-size: .84rem; }
+
+    main { display: grid; gap: 26px; margin-top: 26px; }
+    section {
+      padding: 26px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgb(16 29 45 / 88%);
+      box-shadow: 0 10px 35px rgb(0 0 0 / 15%);
+      scroll-margin-top: 20px;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .note {
+      padding: 15px 17px;
+      border-left: 4px solid var(--accent);
+      border-radius: 7px;
+      background: rgb(87 199 255 / 7%);
+    }
+    .warning { border-left-color: var(--warn); background: rgb(255 200 102 / 7%); }
+    .excluded { border-left-color: var(--excluded); background: rgb(255 155 148 / 6%); }
+
+    .toc {
+      columns: 2;
+      column-gap: 42px;
+      margin: 0;
+      padding-left: 22px;
+    }
+    .toc > li {
+      break-inside: avoid;
+      margin-bottom: 12px;
+      color: var(--muted);
+    }
+    .toc ul { margin: 7px 0 0; padding-left: 18px; columns: 1; }
+    .toc ul li { margin: 3px 0; }
+    .toc a { text-decoration: none; }
+
+    .category {
+      display: grid;
+      gap: 15px;
+    }
+    .category-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 8px;
+    }
+    .category-head h2 { margin: 0; }
+    .count {
+      flex: 0 0 auto;
+      border-radius: 999px;
+      padding: 3px 10px;
+      background: rgb(87 199 255 / 12%);
+      color: var(--accent);
+      font-size: .78rem;
+      font-weight: 750;
+    }
+    .intro { color: var(--muted); }
+
+    .method {
+      padding: 18px;
+      border: 1px solid #253c56;
+      border-radius: 13px;
+      background: linear-gradient(145deg, rgb(21 37 58 / 94%), rgb(13 27 43 / 94%));
+      scroll-margin-top: 18px;
+    }
+    .method:target {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgb(87 199 255 / 10%);
+    }
+    .method h3 { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 5px; }
+    .method h3 a { color: var(--muted); font-size: .75rem; font-weight: 600; }
+    .method p { margin-bottom: 9px; color: #c7d3e1; }
+    .method p:last-child { margin-bottom: 0; }
+    .refs {
+      color: var(--accent-2) !important;
+      font-size: .83rem;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+    .performance-note {
+      margin: 0;
+      padding: 12px 15px;
+      border: 1px solid #33516d;
+      border-radius: 10px;
+      background: rgb(87 199 255 / 5%);
+      color: #b9c9da;
+      font-size: .87rem;
+    }
+    .performance-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    .performance-table {
+      width: 100%;
+      min-width: 1180px;
+      border-collapse: collapse;
+      font-size: .78rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .performance-table caption {
+      padding: 11px 13px;
+      color: var(--muted);
+      text-align: left;
+    }
+    .performance-table th,
+    .performance-table td {
+      padding: 8px 9px;
+      border-bottom: 1px solid #24384f;
+      text-align: right;
+      white-space: nowrap;
+    }
+    .performance-table thead th {
+      background: #14243a;
+      color: #d9e7f5;
+      font-weight: 750;
+    }
+    .performance-table thead tr:first-child th { text-align: center; }
+    .performance-table th:first-child,
+    .performance-table th:nth-child(2),
+    .performance-table td:first-child,
+    .performance-table td:nth-child(2) { text-align: left; }
+    .performance-table tbody tr:last-child td { border-bottom: 0; }
+    .performance-table tbody tr:hover { background: rgb(87 199 255 / 5%); }
+    .performance-table a { text-decoration: none; }
+    .performance-table .test-col { background: rgb(126 226 184 / 4%); }
+    .performance-table .expanded {
+      color: var(--warn);
+      font-weight: 800;
+    }
+    .performance-table .sample-note {
+      color: var(--warn);
+      font-size: .72rem;
+    }
+    .label {
+      display: inline-block;
+      margin: 0 5px 7px 0;
+      border-radius: 999px;
+      padding: 2px 8px;
+      background: rgb(126 226 184 / 10%);
+      color: var(--accent-2);
+      font-size: .72rem;
+      font-weight: 750;
+      letter-spacing: .025em;
+      text-transform: uppercase;
+    }
+    .label.caution { background: rgb(255 200 102 / 11%); color: var(--warn); }
+
+    .source-list, .exclude-list { margin: 0; padding-left: 22px; }
+    .source-list li, .exclude-list li { margin-bottom: 6px; }
+    .footer {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: .86rem;
+      text-align: center;
+    }
+    code {
+      padding: .12rem .32rem;
+      border-radius: 5px;
+      background: rgb(4 12 21 / 60%);
+      color: #d9f3ff;
+    }
+
+    @media (max-width: 780px) {
+      .shell { width: min(100% - 20px, 1180px); padding-top: 18px; }
+      header, section { padding: 20px; border-radius: 14px; }
+      .stats, .grid-2 { grid-template-columns: 1fr; }
+      .toc { columns: 1; }
+      .category-head { align-items: flex-start; }
+    }
+    @media print {
+      :root { color-scheme: light; --bg: #fff; --panel: #fff; --panel-2: #fff; --line: #bbb; --text: #111; --muted: #555; --accent: #075985; --accent-2: #087454; }
+      body { background: #fff; color: #111; }
+      .shell { width: 100%; padding: 0; }
+      header, section, .method { box-shadow: none; background: #fff; break-inside: avoid; }
+      .method h3 a { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <p class="eyebrow">DeepThrust research reference</p>
+        <h1>Technical analysis methods</h1>
+        <p class="lede">A deduplicated map of technical signals, charting techniques, price/volume factors, and quantitative regime models found across the DeepThrust strategy catalogs and the Price Action Lab. It deliberately excludes structural return sources and arbitrage.</p>
+      </div>
+      <div class="stats">
+        <div class="stat"><strong id="method-count">—</strong><span>distinct method descriptions</span></div>
+        <div class="stat"><strong>90</strong><span>curated strategy records scanned</span></div>
+        <div class="stat"><strong>209</strong><span>GitHub strategy records scanned</span></div>
+        <div class="stat"><strong>10</strong><span>Price Action Lab setups scanned</span></div>
+      </div>
+      <div class="grid-2">
+        <div class="note">
+          <strong>Included.</strong> Methods driven by OHLCV, returns, volatility, breadth, chart geometry, or market-derived indicators. Quantitative regime and forecasting models are included separately because their inputs are technical-market features.
+        </div>
+        <div class="note warning">
+          <strong>Important.</strong> A catalog appearance is not validation. The report describes what is present in DeepThrust research material; it does not claim profitability, independence, or implementation quality.
+        </div>
+      </div>
+      <p class="performance-note"><strong>Performance table rule:</strong> strict entries have test Sharpe &gt; 0.8, test max drawdown &gt; −12%, and PF &gt; 1 where available. Tables show dev and test metrics, with fill model included in the variant. If a category lacks a strict match, an expanded-window candidate is marked <span class="expanded">expanded</span>. Very small test samples are explicitly flagged. Test data have already been inspected for selection; treat these as descriptive results, not fresh out-of-sample validation.</p>
+    </header>
+
+    <main>
+      <section id="contents">
+        <h2>Table of contents</h2>
+        <ol class="toc">
+          <li><a href="#moving-average-trend">Moving averages and trend direction</a>
+            <ul>
+              <li><a href="#simple-moving-average">SMA distance, gates, and crosses</a></li>
+              <li><a href="#exponential-moving-average">EMA distance and crosses</a></li>
+              <li><a href="#macd">MACD</a></li>
+              <li><a href="#moving-average-pullback">Pullback to a moving average</a></li>
+              <li><a href="#adaptive-moving-average">KAMA and adaptive averages</a></li>
+              <li><a href="#multi-speed-ewm">Multi-speed EWM/CTA trend</a></li>
+              <li><a href="#awesome-oscillator">Awesome Oscillator</a></li>
+              <li><a href="#parabolic-sar">Parabolic SAR</a></li>
+              <li><a href="#supertrend">SuperTrend</a></li>
+              <li><a href="#adx">ADX</a></li>
+              <li><a href="#other-ma-oscillators">DEMA, TEMA, PPO, and EWO</a></li>
+            </ul>
+          </li>
+          <li><a href="#oscillators-reversion">Oscillators and mean reversion</a>
+            <ul>
+              <li><a href="#rsi">RSI thresholds</a></li>
+              <li><a href="#cumulative-rsi">Cumulative RSI</a></li>
+              <li><a href="#connors-rsi">ConnorsRSI</a></li>
+              <li><a href="#stochastic">Stochastic and StochRSI</a></li>
+              <li><a href="#cci">Commodity Channel Index</a></li>
+              <li><a href="#mfi">Money Flow Index</a></li>
+              <li><a href="#tsi">True Strength Index</a></li>
+              <li><a href="#ultimate-oscillator">Ultimate Oscillator</a></li>
+              <li><a href="#z-score">Rolling z-score</a></li>
+              <li><a href="#bollinger-percent-b">Bollinger %b and band touch</a></li>
+              <li><a href="#short-term-reversal">Short-return and streak reversal</a></li>
+              <li><a href="#local-midpoint-reversion">High-low midpoint reversion</a></li>
+              <li><a href="#indicator-patterns">Patterns on indicators</a></li>
+            </ul>
+          </li>
+          <li><a href="#volatility-bands">Volatility, channels, and compression</a>
+            <ul>
+              <li><a href="#bollinger-bands">Bollinger Bands</a></li>
+              <li><a href="#keltner-channel">Keltner Channels</a></li>
+              <li><a href="#atr">ATR and normalized ATR</a></li>
+              <li><a href="#chandelier-exit">Chandelier Exit</a></li>
+              <li><a href="#realized-volatility">Realized volatility</a></li>
+              <li><a href="#volatility-compression">Volatility compression</a></li>
+              <li><a href="#volatility-scaling">Volatility-scaled signals and sizing</a></li>
+              <li><a href="#vix-techniques">VIX level and moving averages</a></li>
+              <li><a href="#hurst">Hurst exponent</a></li>
+              <li><a href="#skewness">Skewness and downside dispersion</a></li>
+            </ul>
+          </li>
+          <li><a href="#breakouts-range">Breakouts, ranges, and support/resistance</a>
+            <ul>
+              <li><a href="#donchian">Donchian and rolling highs/lows</a></li>
+              <li><a href="#turtle">Turtle breakouts</a></li>
+              <li><a href="#nr7">NR7 and inside-day compression</a></li>
+              <li><a href="#darvas">Darvas boxes</a></li>
+              <li><a href="#opening-range">Opening-range and Dual Thrust</a></li>
+              <li><a href="#local-extreme">Local-extreme breakout</a></li>
+              <li><a href="#support-resistance">Dynamic support and resistance</a></li>
+              <li><a href="#squeeze-breakout">Band-squeeze breakout</a></li>
+              <li><a href="#gap-techniques">Gap continuation and gap fade</a></li>
+              <li><a href="#first-pullback">First pullback after breakout</a></li>
+            </ul>
+          </li>
+          <li><a href="#price-action">Price action, candles, and chart geometry</a>
+            <ul>
+              <li><a href="#swings-levels">Swing highs/lows and clustered levels</a></li>
+              <li><a href="#level-bounce">Level bounce and flip zone</a></li>
+              <li><a href="#bos-choch">BOS and CHoCH</a></li>
+              <li><a href="#sweep-reclaim">Liquidity sweep and reclaim</a></li>
+              <li><a href="#supply-demand">Supply/demand zones</a></li>
+              <li><a href="#fair-value-gap">Fair value gaps</a></li>
+              <li><a href="#trendline-geometry">Trend lines and swing targets</a></li>
+              <li><a href="#order-block-liquidity">Order blocks and liquidity maps</a></li>
+              <li><a href="#rejection-engulfing">Rejection and engulfing candles</a></li>
+              <li><a href="#hammer-shooting-star">Hammer and shooting star</a></li>
+              <li><a href="#outside-day">Outside-day/key reversal</a></li>
+              <li><a href="#multi-candle-patterns">Three-bar and three-white-soldiers patterns</a></li>
+              <li><a href="#double-bottom-w">Bottom-W and head-and-shoulders</a></li>
+            </ul>
+          </li>
+          <li><a href="#momentum-factors">Momentum, ranking, and relative strength</a>
+            <ul>
+              <li><a href="#time-series-momentum">Time-series momentum</a></li>
+              <li><a href="#cross-sectional-momentum">Cross-sectional and 12-1 momentum</a></li>
+              <li><a href="#momentum-quality">Momentum-quality blends</a></li>
+              <li><a href="#acceleration-momentum">Acceleration momentum</a></li>
+              <li><a href="#high-proximity">High proximity and drawdown depth</a></li>
+              <li><a href="#relative-strength">Relative strength and ratio curves</a></li>
+              <li><a href="#beta-adjusted">Beta-adjusted returns</a></li>
+              <li><a href="#formulaic-alpha">Formulaic OHLCV alpha factors</a></li>
+              <li><a href="#candle-location">Candle-location factors</a></li>
+              <li><a href="#analog-momentum">Historical analog matching</a></li>
+            </ul>
+          </li>
+          <li><a href="#volume-breadth">Volume, breadth, and market participation</a>
+            <ul>
+              <li><a href="#relative-volume">Relative-volume confirmation</a></li>
+              <li><a href="#volume-zscore">Volume z-score and capitulation</a></li>
+              <li><a href="#obv">On-Balance Volume</a></li>
+              <li><a href="#cmf">Chaikin Money Flow</a></li>
+              <li><a href="#vwap">VWAP and VWAP distance</a></li>
+              <li><a href="#advance-breadth">Advance ratio and breadth thrust</a></li>
+              <li><a href="#sector-breadth">Sector breadth and rotation</a></li>
+              <li><a href="#volume-return-interaction">Volume-adjusted returns</a></li>
+            </ul>
+          </li>
+          <li><a href="#chart-transforms">Alternative bars and signal transforms</a>
+            <ul>
+              <li><a href="#heikin-ashi">Heikin-Ashi</a></li>
+              <li><a href="#renko">Renko and Median Renko</a></li>
+              <li><a href="#kagi">Kagi charts</a></li>
+              <li><a href="#pivot-points">Pivot points</a></li>
+              <li><a href="#ssa">Singular Spectrum Analysis</a></li>
+              <li><a href="#pca">PCA-based feature compression</a></li>
+              <li><a href="#standardization">Winsorization, demeaning, and ranking</a></li>
+            </ul>
+          </li>
+          <li><a href="#quant-models">Quantitative regime and forecasting models</a>
+            <ul>
+              <li><a href="#markov-chain">Observable Markov regime filter</a></li>
+              <li><a href="#hmm">Hidden Markov Model regimes</a></li>
+              <li><a href="#switching-models">Markov-switching AR/GARCH and TVTP</a></li>
+              <li><a href="#ml-features">Supervised technical-feature models</a></li>
+              <li><a href="#knn">Pattern-similarity and k-NN forecasts</a></li>
+              <li><a href="#anomaly">Technical anomaly detection</a></li>
+              <li><a href="#sequence-models">Sequence models</a></li>
+              <li><a href="#reinforcement">Reinforcement-learning policies</a></li>
+              <li><a href="#cusum">CUSUM and triple-barrier labels</a></li>
+            </ul>
+          </li>
+          <li><a href="#risk-overlays">Technical trade management</a>
+            <ul>
+              <li><a href="#trailing-stops">ATR and chandelier trails</a></li>
+              <li><a href="#swing-stops">Swing-structure stops and targets</a></li>
+              <li><a href="#risk-multiples">Risk-multiple and time exits</a></li>
+            </ul>
+          </li>
+          <li><a href="#scope">Scope, exclusions, and research backlog</a></li>
+          <li><a href="#sources">Sources scanned</a></li>
+        </ol>
+      </section>
+
+      <section id="moving-average-trend" class="category">
+        <div class="category-head"><h2>Moving averages and trend direction</h2><span class="count">11 methods</span></div>
+        <p class="intro">Trend is expressed as a slope, price-to-average relationship, spread between averages, or a state transition. These are the most repeatedly used technical primitives in both catalogs.</p>
+        <div class="performance-table-wrap">
+          <table class="performance-table">
+            <caption>Selected strict matches; test Sharpe &gt; 0.8 and max drawdown &gt; −12%.</caption>
+            <thead><tr><th rowspan="2">Family</th><th rowspan="2">Variant / fill</th><th colspan="6">Dev</th><th colspan="6" class="test-col">Test</th></tr>
+              <tr><th>Sharpe</th><th>PF</th><th>Total log</th><th>CAGR %</th><th>Max DD %</th><th># trades</th><th class="test-col">Sharpe</th><th class="test-col">PF</th><th class="test-col">Total log</th><th class="test-col">CAGR %</th><th class="test-col">Max DD %</th><th class="test-col"># trades</th></tr></thead>
+            <tbody>
+              <tr><td><a href="../../results/g070_supertrend/report.md">G070 SuperTrend</a></td><td>atr22 / next_open</td><td>0.57</td><td>1.71</td><td>0.362</td><td>5.3</td><td>−11.9</td><td>417</td><td class="test-col">1.25</td><td class="test-col">2.52</td><td class="test-col">0.246</td><td class="test-col">9.2</td><td class="test-col">−7.8</td><td class="test-col">156</td></tr>
+              <tr><td><a href="../../results/g091_psar/report.md">G091 Parabolic SAR</a></td><td>step01 / close</td><td>0.83</td><td>1.75</td><td>0.534</td><td>7.9</td><td>−12.7</td><td>778</td><td class="test-col">1.24</td><td class="test-col">1.94</td><td class="test-col">0.222</td><td class="test-col">8.3</td><td class="test-col">−5.9</td><td class="test-col">327</td></tr>
+              <tr><td><a href="../../results/g077_cta_binary/report.md">G077 CTA binary EWM</a></td><td>f96s288 / next_open</td><td>−0.03</td><td>1.00</td><td>−0.020</td><td>−0.3</td><td>−14.9</td><td>22,944</td><td class="test-col">1.54</td><td class="test-col">1.17</td><td class="test-col">0.291</td><td class="test-col">10.9</td><td class="test-col">−6.3</td><td class="test-col">8,472</td></tr>
+              <tr><td><a href="../../results/g078_cta_volscaled/report.md">G078 Vol-scaled EWM</a></td><td>f64s192_vol64 / close</td><td>−0.04</td><td>0.99</td><td>−0.047</td><td>−0.6</td><td>−22.7</td><td>20,544</td><td class="test-col">1.50</td><td class="test-col">1.14</td><td class="test-col">0.371</td><td class="test-col">14.1</td><td class="test-col">−9.1</td><td class="test-col">8,460</td></tr>
+              <tr><td><a href="../../results/g079_cta_robust/report.md">G079 Robust CTA oscillator</a></td><td>f64s192 / close</td><td>0.17</td><td>1.01</td><td>0.066</td><td>0.8</td><td>−15.8</td><td>20,532</td><td class="test-col">1.63</td><td class="test-col">1.13</td><td class="test-col">0.318</td><td class="test-col">12.0</td><td class="test-col">−6.4</td><td class="test-col">8,460</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <article id="simple-moving-average" class="method">
+          <span class="label">trend</span><span class="label">filter</span>
+          <h3>Simple moving average distance, gates, and crosses <a href="#contents">top</a></h3>
+          <p>Price above/below an SMA is used as a regime gate; fast/slow SMA crosses generate direction; distance from an SMA identifies extension or mean-reversion potential. The 5, 10, 20, 50, 200, and 252-session horizons are all represented.</p>
+          <p class="refs">Examples: S001, S005, S011, S013, S050, S067, S069, S087-S089, S099; G001, G005, G007, G018, G067, G083, G093, G203.</p>
+        </article>
+
+        <article id="exponential-moving-average" class="method">
+          <span class="label">trend</span><span class="label">adaptive</span>
+          <h3>Exponential moving average distance and crosses <a href="#contents">top</a></h3>
+          <p>EMAs weight recent observations more heavily. Catalog use includes pullbacks to EMA20, fast/slow EMA crossovers, EMA spread as trend strength, and HMM feature ablations using 10-day EMA distance.</p>
+          <p class="refs">Examples: S087; G006, G072, G077-G081, G184, G188, G190, G196; HMM experiments I, J, S, T, W, X.</p>
+        </article>
+
+        <article id="macd" class="method">
+          <span class="label">momentum</span><span class="label">crossover</span>
+          <h3>MACD <a href="#contents">top</a></h3>
+          <p>MACD is the difference between fast and slow exponential averages, commonly compared with a signal line or zero. Signals include bullish crosses, histogram changes, zero-line turns, and confirmation with volume.</p>
+          <p class="refs">Examples: S088 (12/26/9); G086, G094, G184-G186, G190-G192, G196, G202, G209.</p>
+        </article>
+
+        <article id="moving-average-pullback" class="method">
+          <span class="label">continuation</span>
+          <h3>Pullback to a moving average <a href="#contents">top</a></h3>
+          <p>A trend is established by a long average, then an entry is delayed until price pulls back to a shorter average. It differs from a simple touch because the setup requires prior trend and limits the accepted pullback depth.</p>
+          <p class="refs">Examples: S050 and S087; G071, G073, G092, G124.</p>
+        </article>
+
+        <article id="adaptive-moving-average" class="method">
+          <span class="label">trend</span><span class="label">adaptive</span>
+          <h3>KAMA and adaptive moving averages <a href="#contents">top</a></h3>
+          <p>Kaufman’s Adaptive Moving Average changes responsiveness using an efficiency ratio. DeepThrust uses a 10/2/30 configuration and pairs it with price breakout and volatility information to reduce whipsaw in sideways periods.</p>
+          <p class="refs">Examples: S090; related adaptive-average concepts appear in the G075/G078 CTA families.</p>
+        </article>
+
+        <article id="multi-speed-ewm" class="method">
+          <span class="label">CTA</span><span class="label">portfolio</span>
+          <h3>Multi-speed EWM/CTA trend oscillator <a href="#contents">top</a></h3>
+          <p>Multiple short/long exponentially weighted mean pairs create a scale-free trend spread. The catalogs extend this with robust return normalization, volatility scaling, and risk-parity allocation.</p>
+          <p class="refs">Examples: G072, G077-G081, G097; repository implementations in TinyCTA/QARMII.</p>
+        </article>
+
+        <article id="awesome-oscillator" class="method">
+          <span class="label">momentum</span>
+          <h3>Awesome Oscillator <a href="#contents">top</a></h3>
+          <p>The difference between fast and slow simple averages of median price. Catalog rules use its sign, a zero-line regime, and a three-bar “saucer” pattern as directional confirmation.</p>
+          <p class="refs">Examples: G076; related lists in G185/G209.</p>
+        </article>
+
+        <article id="parabolic-sar" class="method">
+          <span class="label">trend</span><span class="label">reversal</span>
+          <h3>Parabolic SAR <a href="#contents">top</a></h3>
+          <p>Parabolic Stop and Reverse produces a trailing directional marker whose acceleration factor increases as an extreme extends. It is used directly as a stop-and-reverse system and as a confirmation filter for Renko strategies.</p>
+          <p class="refs">Examples: G091, G087, G184-G185, G192.</p>
+        </article>
+
+        <article id="supertrend" class="method">
+          <span class="label">trend</span><span class="label">ATR</span>
+          <h3>SuperTrend <a href="#contents">top</a></h3>
+          <p>An ATR band with a persistent directional state: the line and state switch only when price breaches the active trailing boundary. It is used as both a signal and trend filter, including on Renko bars.</p>
+          <p class="refs">Examples: G070, G087, G089, G183; repository inventory SuperTrend implementations.</p>
+        </article>
+
+        <article id="adx" class="method">
+          <span class="label">trend strength</span>
+          <h3>ADX / directional movement trend strength <a href="#contents">top</a></h3>
+          <p>ADX measures directional trend strength without imposing direction. It is used as a trend-quality gate or pullback filter and appears in community indicator combinations.</p>
+          <p class="refs">Examples: S008 (Connors pullback filter), G184, G192.</p>
+        </article>
+
+        <article id="other-ma-oscillators" class="method">
+          <span class="label">trend</span><span class="label">variants</span>
+          <h3>DEMA, TEMA, PPO, and Elliott Wave Oscillator <a href="#contents">top</a></h3>
+          <p>Double/triple exponential averages reduce lag; Percentage Price Oscillator normalizes an EMA spread; Elliott Wave Oscillator is an EMA/median-price momentum construction. These mostly appear in the GitHub community suites rather than the curated 90.</p>
+          <p class="refs">Examples: G183 (EWO), G184 (EMA/TEMA), G192 (DEMA, PPO), G209.</p>
+        </article>
+      </section>
+
+      <section id="oscillators-reversion" class="category">
+        <div class="category-head"><h2>Oscillators and mean reversion</h2><span class="count">13 methods</span></div>
+        <p class="intro">These methods interpret extension, overbought/oversold state, or repeated losses/gains as evidence of a short-horizon reversal.</p>
+        <div class="performance-table-wrap">
+          <table class="performance-table">
+            <caption>Selected strict matches; all rows pass the test Sharpe and drawdown cutoffs.</caption>
+            <thead><tr><th rowspan="2">Family</th><th rowspan="2">Variant / fill</th><th colspan="6">Dev</th><th colspan="6" class="test-col">Test</th></tr>
+              <tr><th>Sharpe</th><th>PF</th><th>Total log</th><th>CAGR %</th><th>Max DD %</th><th># trades</th><th class="test-col">Sharpe</th><th class="test-col">PF</th><th class="test-col">Total log</th><th class="test-col">CAGR %</th><th class="test-col">Max DD %</th><th class="test-col"># trades</th></tr></thead>
+            <tbody>
+              <tr><td><a href="../../results/s001_rsi2_connors/report.md">S001 Connors RSI(2)</a></td><td>pyramid_add10 / close</td><td>1.58</td><td>1.29</td><td>1.199</td><td>18.7</td><td>−15.0</td><td>1,308</td><td class="test-col">3.09</td><td class="test-col">2.02</td><td class="test-col">0.883</td><td class="test-col">37.1</td><td class="test-col">−7.0</td><td class="test-col">703</td></tr>
+              <tr><td><a href="../../results/s001_rsi2_connors/report.md">S001 Connors RSI(2)</a></td><td>pyramid3 / close</td><td>1.51</td><td>1.31</td><td>1.150</td><td>17.9</td><td>−14.2</td><td>1,166</td><td class="test-col">2.94</td><td class="test-col">1.95</td><td class="test-col">0.854</td><td class="test-col">35.6</td><td class="test-col">−6.7</td><td class="test-col">627</td></tr>
+              <tr><td><a href="../../results/s003_rsi4_2575/report.md">S003 RSI(4)</a></td><td>rsi2_10 / close</td><td>0.24</td><td>1.35</td><td>0.097</td><td>1.4</td><td>−13.4</td><td>106</td><td class="test-col">1.57</td><td class="test-col">5.97</td><td class="test-col">0.265</td><td class="test-col">9.9</td><td class="test-col">−3.7</td><td class="test-col">65</td></tr>
+              <tr><td><a href="../../results/s003_rsi4_2575/report.md">S003 RSI(4)</a></td><td>exit_sma3 / close</td><td>0.64</td><td>2.12</td><td>0.248</td><td>3.6</td><td>−8.6</td><td>111</td><td class="test-col">1.21</td><td class="test-col">4.48</td><td class="test-col">0.184</td><td class="test-col">6.8</td><td class="test-col">−3.7</td><td class="test-col">53</td></tr>
+              <tr><td><a href="../../results/g076_awesome_oscillator/report.md">G076 Awesome Oscillator</a></td><td>saucer / next_open</td><td>0.75</td><td>2.67</td><td>0.509</td><td>6.8</td><td>−14.5</td><td>351</td><td class="test-col">1.25</td><td class="test-col">4.58</td><td class="test-col">0.291</td><td class="test-col">11.0</td><td class="test-col">−11.3</td><td class="test-col">121</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <article id="rsi" class="method">
+          <span class="label">oscillator</span><span class="label">reversal</span>
+          <h3>RSI thresholds <a href="#contents">top</a></h3>
+          <p>Relative Strength Index compares smoothed gains and losses. Short RSI(2)/RSI(4) thresholds dominate the Connors family, while RSI(14) 30/70, RSI 50 confirmation, hysteresis, and regime-conditioned entries appear in the GitHub and volatility catalogs.</p>
+          <p class="refs">Examples: S001, S003, S013, S026, S055, S061, S070; G001, G009, G016-G018, G068, G129, G184, G188, G190-G192, G196.</p>
+        </article>
+
+        <article id="cumulative-rsi" class="method">
+          <span class="label">oscillator</span>
+          <h3>Cumulative RSI <a href="#contents">top</a></h3>
+          <p>A sum of adjacent RSI(2) readings requires persistent short-term oversold pressure rather than a single extreme print. It is used as a deeper mean-reversion trigger.</p>
+          <p class="refs">Examples: S004.</p>
+        </article>
+
+        <article id="connors-rsi" class="method">
+          <span class="label">oscillator</span><span class="label">composite</span>
+          <h3>ConnorsRSI <a href="#contents">top</a></h3>
+          <p>ConnorsRSI averages price RSI, RSI of the signed close streak, and percentile rank of the latest one-day return. The composite captures momentum magnitude, streak exhaustion, and relative return extremity.</p>
+          <p class="refs">Examples: S008.</p>
+        </article>
+
+        <article id="stochastic" class="method">
+          <span class="label">range oscillator</span>
+          <h3>Stochastic oscillator and StochRSI <a href="#contents">top</a></h3>
+          <p>Stochastic measures close location inside a rolling high-low range. Catalog use includes overbought/oversold thresholds, oversold-exit handling, and StochRSI to apply a range oscillator to RSI itself.</p>
+          <p class="refs">Examples: G019, G068, G184, G192.</p>
+        </article>
+
+        <article id="cci" class="method">
+          <span class="label">oscillator</span>
+          <h3>Commodity Channel Index (CCI) <a href="#contents">top</a></h3>
+          <p>CCI measures deviation of typical price from its moving mean, normalized by mean deviation. It appears as an overextension/momentum filter, a MACD companion, and an indexed-altcoin volatility/strength filter.</p>
+          <p class="refs">Examples: G184-G187, G189, G192.</p>
+        </article>
+
+        <article id="mfi" class="method">
+          <span class="label">volume oscillator</span>
+          <h3>Money Flow Index (MFI) <a href="#contents">top</a></h3>
+          <p>MFI is a volume-weighted RSI-like oscillator. It combines typical price with money flow to distinguish price extremes supported by strong participation from low-volume excursions.</p>
+          <p class="refs">Examples: G184 and the community strategy families summarized by G209.</p>
+        </article>
+
+        <article id="tsi" class="method">
+          <span class="label">momentum</span>
+          <h3>True Strength Index (TSI) <a href="#contents">top</a></h3>
+          <p>TSI double-smooths price change and normalizes it, emphasizing persistent momentum while reducing one-bar noise. It is cataloged as a canonical Gekko indicator strategy.</p>
+          <p class="refs">Examples: G192.</p>
+        </article>
+
+        <article id="ultimate-oscillator" class="method">
+          <span class="label">multi-horizon</span>
+          <h3>Ultimate Oscillator <a href="#contents">top</a></h3>
+          <p>A weighted blend of buying pressure across short, medium, and long horizons, intended to reduce short-horizon false signals.</p>
+          <p class="refs">Examples: G192.</p>
+        </article>
+
+        <article id="z-score" class="method">
+          <span class="label">standardization</span>
+          <h3>Rolling z-score <a href="#contents">top</a></h3>
+          <p>Current price is expressed as standard deviations from a rolling mean. Cataloged single-asset variants enter on negative extremes and exit toward zero, or combine sign with rolling momentum.</p>
+          <p class="refs">Examples: S011; G010, G011. Pair/spread z-scores are intentionally excluded from this report.</p>
+        </article>
+
+        <article id="bollinger-percent-b" class="method">
+          <span class="label">band oscillator</span>
+          <h3>Bollinger %b and band-touch reversal <a href="#contents">top</a></h3>
+          <p>%b normalizes price within Bollinger Bands. It provides a continuous reversion score, while direct touches/crosses create binary lower-band or upper-band signals.</p>
+          <p class="refs">Examples: S005, S011, S098; G002, G008, G009, G124, G127, G184, G188, G190, G202.</p>
+        </article>
+
+        <article id="short-term-reversal" class="method">
+          <span class="label">serial behavior</span>
+          <h3>Short-return, close-streak, and sign-flip reversal <a href="#contents">top</a></h3>
+          <p>Consecutive down/up closes, N-day pullbacks, local minima, and the average sign of recent returns define directional exhaustion without a formal oscillator.</p>
+          <p class="refs">Examples: S004, S006-S007, S009, S026-S031, S097; G004, G007, G013, G020, G119.</p>
+        </article>
+
+        <article id="local-midpoint-reversion" class="method">
+          <span class="label">price geometry</span>
+          <h3>High-low geometric-midpoint reversion <a href="#contents">top</a></h3>
+          <p>Close is compared with a geometric midpoint of the day’s high and low. Lagged deviations, industry demeaning, and intraday time buckets turn repeated close-location extremes into a reversion factor.</p>
+          <p class="refs">Examples: G003, G012, G014, G015.</p>
+        </article>
+
+        <article id="indicator-patterns" class="method">
+          <span class="label">pattern recognition</span>
+          <h3>Patterns formed on oscillator values <a href="#contents">top</a></h3>
+          <p>Chart geometry is applied to an indicator rather than raw price. The catalog includes an RSI head-and-shoulders reversal, treating local indicator extrema as confirmation of weakening momentum.</p>
+          <p class="refs">Examples: G129.</p>
+        </article>
+      </section>
+
+      <section id="volatility-bands" class="category">
+        <div class="category-head"><h2>Volatility, channels, and compression</h2><span class="count">10 methods</span></div>
+        <p class="intro">Volatility methods measure range, scale signals, define dynamic price boundaries, and distinguish expansion from quiet consolidation.</p>
+        <div class="performance-table-wrap">
+          <table class="performance-table">
+            <caption>Selected strict matches; note that S063 has only 21 test trades.</caption>
+            <thead><tr><th rowspan="2">Family</th><th rowspan="2">Variant / fill</th><th colspan="6">Dev</th><th colspan="6" class="test-col">Test</th></tr>
+              <tr><th>Sharpe</th><th>PF</th><th>Total log</th><th>CAGR %</th><th>Max DD %</th><th># trades</th><th class="test-col">Sharpe</th><th class="test-col">PF</th><th class="test-col">Total log</th><th class="test-col">CAGR %</th><th class="test-col">Max DD %</th><th class="test-col"># trades</th></tr></thead>
+            <tbody>
+              <tr><td><a href="../../results/s063_vix_ma_regime/report.md">S063 VIX MA regime</a></td><td>bil / next_open <span class="sample-note">small n</span></td><td>0.89</td><td>3.09</td><td>0.660</td><td>8.6</td><td>−22.4</td><td>60</td><td class="test-col">1.84</td><td class="test-col">20.68</td><td class="test-col">0.393</td><td class="test-col">15.1</td><td class="test-col">−6.6</td><td class="test-col">21</td></tr>
+              <tr><td><a href="../../results/s064_hurst_regime/report.md">S064 Hurst regime</a></td><td>win252_neutral / close</td><td>1.00</td><td>1.27</td><td>0.767</td><td>11.6</td><td>−17.9</td><td>616</td><td class="test-col">2.74</td><td class="test-col">2.19</td><td class="test-col">0.793</td><td class="test-col">32.7</td><td class="test-col">−6.7</td><td class="test-col">418</td></tr>
+              <tr><td><a href="../../results/s064_hurst_regime/report.md">S064 Hurst regime</a></td><td>bands_48_52 / close</td><td>0.91</td><td>1.02</td><td>0.841</td><td>12.8</td><td>−14.9</td><td>525</td><td class="test-col">2.59</td><td class="test-col">2.32</td><td class="test-col">0.738</td><td class="test-col">30.1</td><td class="test-col">−6.8</td><td class="test-col">402</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <article id="bollinger-bands" class="method">
+          <span class="label">channel</span>
+          <h3>Bollinger Bands <a href="#contents">top</a></h3>
+          <p>An SMA plus/minus a fixed number of rolling standard deviations. Uses include lower-band reversion, trend-confirmed dip buying, W-patterns, squeeze breakouts, pullback continuation, and neutral-zone systems.</p>
+          <p class="refs">Examples: S005, S011, S094, S098; G002, G008, G009, G124, G127, G184, G188, G190, G202.</p>
+        </article>
+
+        <article id="keltner-channel" class="method">
+          <span class="label">channel</span>
+          <h3>Keltner Channels <a href="#contents">top</a></h3>
+          <p>An EMA centerline with ATR-scaled envelopes. Catalog uses include breakout above the channel, return to its midpoint in a trend, and ATR-aware stop placement.</p>
+          <p class="refs">Examples: S095; G071.</p>
+        </article>
+
+        <article id="atr" class="method">
+          <span class="label">volatility</span>
+          <h3>ATR and normalized ATR <a href="#contents">top</a></h3>
+          <p>Average True Range measures typical bar range, including gaps. It normalizes stop distance, gap size, level tolerance, compression, breakout thresholds, and HMM inputs.</p>
+          <p class="refs">Examples: S018, S019, S023, S026, S036, S040, S087, S091, S095; G006, G068, G070, G071, G124, G168, G183, G186-G187; PAL rulebook.</p>
+        </article>
+
+        <article id="chandelier-exit" class="method">
+          <span class="label">exit</span>
+          <h3>Chandelier Exit <a href="#contents">top</a></h3>
+          <p>A trailing stop placed an ATR multiple below the highest high for longs (or above the lowest low for shorts). It adapts stop distance to volatility while anchoring to the trend extreme.</p>
+          <p class="refs">Examples: S091 (3 × ATR22); G068 (2 × ATR22).</p>
+        </article>
+
+        <article id="realized-volatility" class="method">
+          <span class="label">volatility</span>
+          <h3>Realized volatility <a href="#contents">top</a></h3>
+          <p>Rolling standard deviation of returns over 20, 21, 60, 126, or 252 sessions estimates current variability. It is used for regime selection, targeting, normalization, ranking, anomaly detection, and position scaling.</p>
+          <p class="refs">Examples: S015, S035, S044, S045, S090, S104, S105; G067, G072, G078-G081, G097-G100, G116, G172; HMM baseline.</p>
+        </article>
+
+        <article id="volatility-compression" class="method">
+          <span class="label">setup</span>
+          <h3>Volatility compression <a href="#contents">top</a></h3>
+          <p>A low short-horizon volatility/range percentile, especially relative to a longer baseline, marks stored energy before an expansion. Confirmation is typically a breakout beyond nearby highs/lows.</p>
+          <p class="refs">Examples: S065, S094; G006; PAL level/zone tolerance and NR7-related methods.</p>
+        </article>
+
+        <article id="volatility-scaling" class="method">
+          <span class="label">normalization</span>
+          <h3>Volatility-scaled signals and sizing <a href="#contents">top</a></h3>
+          <p>Returns or trend spreads are divided by realized volatility, and portfolio positions may be inversely proportional to volatility. The goal is to compare heterogeneous assets and equalize risk contribution.</p>
+          <p class="refs">Examples: S044, S045, S105; G072, G077-G081, G085, G097-G100.</p>
+        </article>
+
+        <article id="vix-techniques" class="method">
+          <span class="label">market volatility</span>
+          <h3>VIX level, spike, and moving-average regime <a href="#contents">top</a></h3>
+          <p>VIX level relative to its rolling mean, fast/slow VIX averages, and VIX/VIX3M ratios classify stress and recovery regimes. These are technical market-timing filters rather than option-volatility arbitrage.</p>
+          <p class="refs">Examples: S061-S063, S070; G178; highlighted in <a href="../Strats_to_explore_more.md">Strats_to_explore_more.md</a>.</p>
+        </article>
+
+        <article id="hurst" class="method">
+          <span class="label">regime</span>
+          <h3>Hurst exponent <a href="#contents">top</a></h3>
+          <p>Rescaled variance across horizons estimates whether a series is mean-reverting, random-walk-like, or persistent. DeepThrust uses a variance-ratio regression to choose between reversion and trend methods; GitHub records also use it as a stationarity screen.</p>
+          <p class="refs">Examples: S064; G023/G037 are pair-context uses excluded from the method count; G170.</p>
+        </article>
+
+        <article id="skewness" class="method">
+          <span class="label">distribution</span>
+          <h3>Return skewness and downside dispersion <a href="#contents">top</a></h3>
+          <p>Rolling skewness, downside volatility, and higher moments characterize asymmetric return tails. They can be stand-alone cross-sectional signals or inputs to HMM/regime features.</p>
+          <p class="refs">Examples: G109, G172; HMM baseline skewness and experiment Q/Y/downside-volatility variants.</p>
+        </article>
+      </section>
+
+      <section id="breakouts-range" class="category">
+        <div class="category-head"><h2>Breakouts, ranges, and support/resistance</h2><span class="count">10 methods</span></div>
+        <p class="intro">Range methods identify accepted breaks, failed breaks, quiet consolidations, or prior reference levels.</p>
+        <div class="performance-table-wrap">
+          <table class="performance-table">
+            <caption>Selected strict matches from the 52-week-high and Turtle breakout families.</caption>
+            <thead><tr><th rowspan="2">Family</th><th rowspan="2">Variant / fill</th><th colspan="6">Dev</th><th colspan="6" class="test-col">Test</th></tr>
+              <tr><th>Sharpe</th><th>PF</th><th>Total log</th><th>CAGR %</th><th>Max DD %</th><th># trades</th><th class="test-col">Sharpe</th><th class="test-col">PF</th><th class="test-col">Total log</th><th class="test-col">CAGR %</th><th class="test-col">Max DD %</th><th class="test-col"># trades</th></tr></thead>
+            <tbody>
+              <tr><td><a href="../../results/s033_52w_breakout/report.md">S033 52-week breakout</a></td><td>etf_only / close</td><td>0.73</td><td>5.74</td><td>0.332</td><td>4.9</td><td>−12.5</td><td>79</td><td class="test-col">0.93</td><td class="test-col">5.16</td><td class="test-col">0.205</td><td class="test-col">7.6</td><td class="test-col">−8.9</td><td class="test-col">32</td></tr>
+              <tr><td><a href="../../results/s033_52w_breakout/report.md">S033 52-week breakout</a></td><td>etf_only_slow / close</td><td>0.61</td><td>4.77</td><td>0.266</td><td>3.9</td><td>−12.5</td><td>76</td><td class="test-col">0.90</td><td class="test-col">4.60</td><td class="test-col">0.197</td><td class="test-col">7.3</td><td class="test-col">−8.9</td><td class="test-col">33</td></tr>
+              <tr><td><a href="../../results/s036_turtle_donchian/report.md">S036 Turtle Donchian</a></td><td>stop30 / next_open</td><td>0.39</td><td>1.68</td><td>0.270</td><td>3.5</td><td>−17.1</td><td>96</td><td class="test-col">1.45</td><td class="test-col">5.06</td><td class="test-col">0.705</td><td class="test-col">28.6</td><td class="test-col">−9.1</td><td class="test-col">39</td></tr>
+              <tr><td><a href="../../results/s036_turtle_donchian/report.md">S036 Turtle Donchian</a></td><td>exit5 / next_open</td><td>0.32</td><td>1.22</td><td>0.223</td><td>2.9</td><td>−20.7</td><td>212</td><td class="test-col">1.29</td><td class="test-col">2.37</td><td class="test-col">0.560</td><td class="test-col">22.1</td><td class="test-col">−11.9</td><td class="test-col">77</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <article id="donchian" class="method">
+          <span class="label">breakout</span>
+          <h3>Donchian and rolling highs/lows <a href="#contents">top</a></h3>
+          <p>The highest high and/or lowest low over a lookback define a channel. Close or intrabar breaks trigger directional entries; exits often use the opposite band, a shorter window, or a trail.</p>
+          <p class="refs">Examples: S032, S033, S036, S040, S065, S091; G069, G074.</p>
+        </article>
+
+        <article id="turtle" class="method">
+          <span class="label">system</span>
+          <h3>Turtle breakout systems <a href="#contents">top</a></h3>
+          <p>Classic Turtle rules combine longer entry bands, shorter exit bands, ATR-based unit sizing/stops, and directional reversal. The curated version tests System 1/2 with shadow-trade controls.</p>
+          <p class="refs">Examples: S036; G074 and the Turtle repository in the inventory.</p>
+        </article>
+
+        <article id="nr7" class="method">
+          <span class="label">compression</span>
+          <h3>NR7 and inside-day compression <a href="#contents">top</a></h3>
+          <p>NR7 selects the narrowest high-low range in seven sessions. Inside-day logic requires today’s range to fit inside the prior bar. Both identify compressed price action before a directional break.</p>
+          <p class="refs">Examples: S038.</p>
+        </article>
+
+        <article id="darvas" class="method">
+          <span class="label">box</span>
+          <h3>Darvas boxes <a href="#contents">top</a></h3>
+          <p>A box is confirmed when a high and low remain unbeaten for specified bars. A subsequent close or intrusion beyond the boundary turns consolidation into a directional continuation setup.</p>
+          <p class="refs">Examples: S051.</p>
+        </article>
+
+        <article id="opening-range" class="method">
+          <span class="label">intraday</span>
+          <h3>Opening-range and Dual Thrust breakout <a href="#contents">top</a></h3>
+          <p>The high/low of an initial session interval establishes boundaries. Dual Thrust scales those boundaries by recent directional range; a close or price penetration beyond the resulting level triggers.</p>
+          <p class="refs">Examples: G082, G144, with analogous session logic in G142.</p>
+        </article>
+
+        <article id="local-extreme" class="method">
+          <span class="label">breakout</span>
+          <h3>Local-extreme breakout <a href="#contents">top</a></h3>
+          <p>A signal uses the most recent local peak/trough rather than a fixed lookback band. It can be directional, volatility-scaled, or used as a stop/target reference.</p>
+          <p class="refs">Examples: G085; related swing-extreme logic in the PAL detector set.</p>
+        </article>
+
+        <article id="support-resistance" class="method">
+          <span class="label">levels</span>
+          <h3>Dynamic support and resistance <a href="#contents">top</a></h3>
+          <p>Prior highs/lows, swing clusters, pivot levels, round references, and fixed-window extrema are treated as reusable reaction or invalidation levels. Entries can be on first touch, rejection, close-through, or break-and-retest.</p>
+          <p class="refs">Examples: G086, G132, G202; all ten PAL setup primitives; S093 structure-break exit.</p>
+        </article>
+
+        <article id="squeeze-breakout" class="method">
+          <span class="label">compression</span>
+          <h3>Band-width squeeze breakout <a href="#contents">top</a></h3>
+          <p>Bollinger or equivalent band width below a long-run percentile marks compression. A subsequent close outside the same bands identifies expansion direction.</p>
+          <p class="refs">Examples: S094.</p>
+        </article>
+
+        <article id="gap-techniques" class="method">
+          <span class="label caution">price reaction only</span>
+          <h3>Gap continuation and gap fade <a href="#contents">top</a></h3>
+          <p>ATR/volatility-normalized gaps are either faded toward the prior close or treated as continuation when accompanied by volume and range. This report includes the technical gap reaction, not unconditional overnight-premium strategies.</p>
+          <p class="refs">Examples: S015-S019, S026; G019, G020, G141. Event/calendar-only gap effects are excluded.</p>
+        </article>
+
+        <article id="first-pullback" class="method">
+          <span class="label">continuation</span>
+          <h3>First pullback after breakout <a href="#contents">top</a></h3>
+          <p>A fresh high establishes participation, and a shallow multi-day retreat creates a lower-risk continuation entry before extension. A moving-average touch or band return often confirms the pullback.</p>
+          <p class="refs">Examples: S050; G071, G124.</p>
+        </article>
+      </section>
+
+      <section id="price-action" class="category">
+        <div class="category-head"><h2>Price action, candles, and chart geometry</h2><span class="count">13 methods</span></div>
+        <p class="intro">“Structure” here means chart geometry used by technical analysis, not a structural source of market edge. These methods are most fully specified in the DeepThrust Price Action Lab.</p>
+        <div class="performance-table-wrap">
+          <table class="performance-table">
+            <caption>PAL sweep/reclaim variants. Test trade counts are large; statistics are PAL-engine trade-level results.</caption>
+            <thead><tr><th rowspan="2">Family</th><th rowspan="2">Variant / fill</th><th colspan="6">Dev</th><th colspan="6" class="test-col">Test</th></tr>
+              <tr><th>Sharpe</th><th>PF</th><th>Total log</th><th>CAGR %</th><th>Max DD %</th><th># trades</th><th class="test-col">Sharpe</th><th class="test-col">PF</th><th class="test-col">Total log</th><th class="test-col">CAGR %</th><th class="test-col">Max DD %</th><th class="test-col"># trades</th></tr></thead>
+            <tbody>
+              <tr><td><a href="../../results/pal_sweep_reclaim/report.md">PAL Sweep &amp; Reclaim</a></td><td>tol10 / pal</td><td>9.22</td><td>1.47</td><td>0.095</td><td>9.7</td><td>−0.3</td><td>7,270</td><td class="test-col">10.47</td><td class="test-col">1.67</td><td class="test-col">0.095</td><td class="test-col">6.0</td><td class="test-col">−0.1</td><td class="test-col">10,776</td></tr>
+              <tr><td><a href="../../results/pal_sweep_reclaim/report.md">PAL Sweep &amp; Reclaim</a></td><td>baseline / pal</td><td>8.49</td><td>1.44</td><td>0.092</td><td>9.4</td><td>−0.3</td><td>7,301</td><td class="test-col">10.43</td><td class="test-col">1.65</td><td class="test-col">0.096</td><td class="test-col">6.1</td><td class="test-col">−0.1</td><td class="test-col">10,809</td></tr>
+              <tr><td><a href="../../results/pal_sweep_reclaim/report.md">PAL Sweep &amp; Reclaim</a></td><td>swing5 / pal</td><td>8.55</td><td>1.44</td><td>0.090</td><td>9.2</td><td>−0.3</td><td>6,883</td><td class="test-col">10.28</td><td class="test-col">1.63</td><td class="test-col">0.100</td><td class="test-col">6.3</td><td class="test-col">−0.1</td><td class="test-col">10,027</td></tr>
+              <tr><td><a href="../../results/pal_sweep_reclaim/report.md">PAL Sweep &amp; Reclaim</a></td><td>swing3 / pal</td><td>9.23</td><td>1.46</td><td>0.092</td><td>9.4</td><td>−0.3</td><td>6,994</td><td class="test-col">10.11</td><td class="test-col">1.65</td><td class="test-col">0.100</td><td class="test-col">6.4</td><td class="test-col">−0.1</td><td class="test-col">10,448</td></tr>
+              <tr><td><a href="../../results/pal_sweep_reclaim/report.md">PAL Sweep &amp; Reclaim</a></td><td>target2R / pal</td><td>9.15</td><td>1.45</td><td>0.072</td><td>7.3</td><td>−0.2</td><td>8,453</td><td class="test-col">9.72</td><td class="test-col">1.59</td><td class="test-col">0.074</td><td class="test-col">4.7</td><td class="test-col">−0.1</td><td class="test-col">12,180</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <article id="swings-levels" class="method">
+          <span class="label">geometry</span>
+          <h3>Swing highs/lows and clustered levels <a href="#contents">top</a></h3>
+          <p>Confirmed local extrema are detected at multiple strength settings, then nearby swing prices are clustered into line or box levels. Touch count and ATR tolerance determine which levels are considered meaningful.</p>
+          <p class="refs">PAL detectors: <code>swings</code>, <code>levels</code>; rulebook swing strengths 2/3/5/8.</p>
+        </article>
+
+        <article id="level-bounce" class="method">
+          <span class="label">reaction</span>
+          <h3>Level bounce and flip zone <a href="#contents">top</a></h3>
+          <p>Price reacts from a historical level, or first breaks a level and later accepts it as support/resistance. Trigger types include a limit touch, close back through, rejection candle, engulfing candle, close-at-break, and limit retest.</p>
+          <p class="refs">PAL setups: level_bounce, flip_zone; related to G124/G125.</p>
+        </article>
+
+        <article id="bos-choch" class="method">
+          <span class="label">structure</span>
+          <h3>Break of structure (BOS) and change of character (CHoCH) <a href="#contents">top</a></h3>
+          <p>BOS is a close through a relevant confirmed swing in trend direction; CHoCH is a similar break against the current trend. Both turn swing geometry into an executable state transition.</p>
+          <p class="refs">PAL setups: bos_continuation, choch_reversal; G125-G126.</p>
+        </article>
+
+        <article id="sweep-reclaim" class="method">
+          <span class="label">reversal</span><span class="label">DeepThrust</span>
+          <h3>Liquidity sweep and reclaim <a href="#contents">top</a></h3>
+          <p>Price breaches a prior level, triggering stops or probing liquidity, then closes back through the level. The PAL implementation supports limit-at-level, close-back, rejection, and engulfing entry variants with causal as-of level statistics.</p>
+          <p class="refs">PAL sweep_reclaim; <code>pal_sweep_reclaim.yaml</code>; highlighted in <a href="../Strats_to_explore_more.md">Strats_to_explore_more.md</a>; G125-G126.</p>
+        </article>
+
+        <article id="supply-demand" class="method">
+          <span class="label">zone</span>
+          <h3>Supply/demand zones <a href="#contents">top</a></h3>
+          <p>Rapid multi-candle displacement originates a demand or supply region. A future touch is evaluated for continuation, rejection, or invalidation based on current trigger-bar behavior.</p>
+          <p class="refs">PAL supply_demand_zone; zone detector uses 2-5 candle runs covering 1.5-3 ATR.</p>
+        </article>
+
+        <article id="fair-value-gap" class="method">
+          <span class="label">imbalance</span>
+          <h3>Fair value gap (FVG) <a href="#contents">top</a></h3>
+          <p>A three-candle imbalance exists when the first and third candle leave a gap in wick overlap. The unfilled region becomes a continuation/retest zone rather than an intramarket arbitrage spread.</p>
+          <p class="refs">PAL fair_value_gap; G125-G126.</p>
+        </article>
+
+        <article id="trendline-geometry" class="method">
+          <span class="label">geometry</span>
+          <h3>Trend lines and swing targets <a href="#contents">top</a></h3>
+          <p>Lines are fitted to recent swing anchors and treated as pullback locations or invalidation boundaries. The next opposite swing can also serve as a target rather than a fixed multiple of risk.</p>
+          <p class="refs">PAL trend_line, trend_pullback, next-swing targets; G086 dynamic support/resistance.</p>
+        </article>
+
+        <article id="order-block-liquidity" class="method">
+          <span class="label caution">chart convention</span>
+          <h3>Order blocks, liquidity, and premium/discount zones <a href="#contents">top</a></h3>
+          <p>ICT/SMC conventions classify prior displacement origins, clustered prior highs/lows, and range position relative to a midpoint. These are chart heuristics in the catalog; they are not direct order-book or structural-execution measurements.</p>
+          <p class="refs">Examples: G125-G126.</p>
+        </article>
+
+        <article id="rejection-engulfing" class="method">
+          <span class="label">candlestick</span>
+          <h3>Rejection and engulfing candles <a href="#contents">top</a></h3>
+          <p>Rejection uses wick/body geometry to show acceptance failure at a level. A bullish or bearish engulfing bar fully covers the prior body/range. In DeepThrust both are trigger alternatives at confirmed levels.</p>
+          <p class="refs">PAL entry kinds; S097; G184 (harami); G130.</p>
+        </article>
+
+        <article id="hammer-shooting-star" class="method">
+          <span class="label">candlestick</span>
+          <h3>Hammer and shooting star <a href="#contents">top</a></h3>
+          <p>Long-wick candles identify failed lower or upper excursion when body and wick occupy prescribed fractions of the range. The catalogs require trend/location confirmation in several variants.</p>
+          <p class="refs">Examples: S098; G130.</p>
+        </article>
+
+        <article id="outside-day" class="method">
+          <span class="label">candlestick</span>
+          <h3>Outside-day and key reversal <a href="#contents">top</a></h3>
+          <p>A bar exceeds both the prior high and low, then closes in the direction opposite the preceding trend. A long-term moving-average or prior close decline is used as context.</p>
+          <p class="refs">Examples: S099.</p>
+        </article>
+
+        <article id="multi-candle-patterns" class="method">
+          <span class="label">candlestick</span>
+          <h3>Three-bar reversal and three white soldiers <a href="#contents">top</a></h3>
+          <p>Specific multi-session relationships in highs, lows, opens, closes, and streaks indicate either reversal after a decline or continuation through repeated strong closes.</p>
+          <p class="refs">Examples: S096, S100.</p>
+        </article>
+
+        <article id="double-bottom-w" class="method">
+          <span class="label">chart pattern</span>
+          <h3>Bottom-W and head-and-shoulders patterns <a href="#contents">top</a></h3>
+          <p>Multiple extrema form a W-shaped double-bottom continuation of recovery, or a head-and-shoulders sequence indicating failed extension. Geometry can be detected on price or on RSI.</p>
+          <p class="refs">Examples: G127 (price/Bollinger W), G129 (RSI head-and-shoulders).</p>
+        </article>
+      </section>
+
+      <section id="momentum-factors" class="category">
+        <div class="category-head"><h2>Momentum, ranking, and relative strength</h2><span class="count">10 methods</span></div>
+        <p class="intro">These techniques compare direction, return magnitude, persistence, or relative rank across time and across assets. They are technical because the inputs are derived from historical prices and returns.</p>
+        <div class="performance-table-wrap">
+          <table class="performance-table">
+            <caption>Selected strict matches; dev and test remain separately visible.</caption>
+            <thead><tr><th rowspan="2">Family</th><th rowspan="2">Variant / fill</th><th colspan="6">Dev</th><th colspan="6" class="test-col">Test</th></tr>
+              <tr><th>Sharpe</th><th>PF</th><th>Total log</th><th>CAGR %</th><th>Max DD %</th><th># trades</th><th class="test-col">Sharpe</th><th class="test-col">PF</th><th class="test-col">Total log</th><th class="test-col">CAGR %</th><th class="test-col">Max DD %</th><th class="test-col"># trades</th></tr></thead>
+            <tbody>
+              <tr><td><a href="../../results/s043_etf_multi_asset_momentum/report.md">S043 ETF momentum rotation</a></td><td>mom189_top5 / close</td><td>0.77</td><td>1.57</td><td>0.570</td><td>7.4</td><td>−19.2</td><td>397</td><td class="test-col">1.47</td><td class="test-col">2.40</td><td class="test-col">0.488</td><td class="test-col">19.0</td><td class="test-col">−10.8</td><td class="test-col">165</td></tr>
+              <tr><td><a href="../../results/s046_market_state_industry_rotation/report.md">S046 Market-state rotation</a></td><td>k100_f84_lo / close</td><td>0.74</td><td>1.50</td><td>0.899</td><td>11.9</td><td>−23.6</td><td>1,536</td><td class="test-col">1.34</td><td class="test-col">1.71</td><td class="test-col">0.425</td><td class="test-col">16.7</td><td class="test-col">−8.1</td><td class="test-col">512</td></tr>
+              <tr><td><a href="../../results/s047_absolute_dual_momentum/report.md">S047 Absolute momentum</a></td><td>abs189_bil / close</td><td>0.54</td><td>1.71</td><td>0.548</td><td>7.1</td><td>−33.8</td><td>85</td><td class="test-col">1.38</td><td class="test-col">3.10</td><td class="test-col">0.454</td><td class="test-col">17.6</td><td class="test-col">−10.0</td><td class="test-col">33</td></tr>
+              <tr><td><a href="../../results/s049_acceleration_mom/report.md">S049 Acceleration momentum</a></td><td>rank_monthly / next_open</td><td>0.36</td><td>1.16</td><td>0.242</td><td>3.5</td><td>−23.1</td><td>2,730</td><td class="test-col">1.05</td><td class="test-col">1.41</td><td class="test-col">0.285</td><td class="test-col">10.7</td><td class="test-col">−10.9</td><td class="test-col">1,203</td></tr>
+              <tr><td><a href="../../results/g100_binary_momentum/report.md">G100 Binary momentum</a></td><td>eq378 / next_open</td><td>0.03</td><td>0.97</td><td>−0.009</td><td>−0.1</td><td>−23.9</td><td>1,540</td><td class="test-col">1.46</td><td class="test-col">1.78</td><td class="test-col">0.411</td><td class="test-col">15.8</td><td class="test-col">−8.8</td><td class="test-col">680</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <article id="time-series-momentum" class="method">
+          <span class="label">momentum</span>
+          <h3>Time-series momentum <a href="#contents">top</a></h3>
+          <p>An asset’s own trailing return determines direction. Common catalog horizons include 20, 126, 252 sessions and multi-horizon blends, with cash/absolute-return and volatility gates.</p>
+          <p class="refs">Examples: S041, S047; G098, G100, G103; HMM 5-day momentum feature.</p>
+        </article>
+
+        <article id="cross-sectional-momentum" class="method">
+          <span class="label">ranking</span>
+          <h3>Cross-sectional and 12-1 momentum <a href="#contents">top</a></h3>
+          <p>Assets are ranked by trailing return, excluding the most recent period when using 12-1. The highest ranks receive long exposure, or a top-N portfolio is formed across equities, sectors, ETFs, or futures.</p>
+          <p class="refs">Examples: S032, S041-S043, S048; G102-G104, G106, G123.</p>
+        </article>
+
+        <article id="momentum-quality" class="method">
+          <span class="label">composite</span>
+          <h3>Momentum-quality and multi-horizon blends <a href="#contents">top</a></h3>
+          <p>Several return horizons are percentile-ranked and averaged; weak subperiods can disqualify a winner. This seeks consistency rather than a single impressive trailing number.</p>
+          <p class="refs">Examples: S048-S049; G102, G114, G119.</p>
+        </article>
+
+        <article id="acceleration-momentum" class="method">
+          <span class="label">rate of change</span>
+          <h3>Acceleration momentum <a href="#contents">top</a></h3>
+          <p>Short-horizon return is compared with the normalized long-horizon pace. Positive acceleration means recent momentum is stronger than the trailing baseline.</p>
+          <p class="refs">Examples: S049.</p>
+        </article>
+
+        <article id="high-proximity" class="method">
+          <span class="label">relative level</span>
+          <h3>52-week-high proximity and drawdown depth <a href="#contents">top</a></h3>
+          <p>Current price divided by the 252-day high ranks persistent strength. A related crash-protection or dip-sizing rule uses distance below a high as an exposure adjustment.</p>
+          <p class="refs">Examples: S032, S045, S104; G101.</p>
+        </article>
+
+        <article id="relative-strength" class="method">
+          <span class="label">relative trend</span>
+          <h3>Relative strength and benchmark-relative return <a href="#contents">top</a></h3>
+          <p>Price is compared with a benchmark ratio, benchmark return, sector peer, or market index. Ranking relative performance can be more robust to broad market direction than absolute return.</p>
+          <p class="refs">Examples: S014, S041-S043, S067; G104, G110-G113, G186-G187; HMM relative-return feature R.</p>
+        </article>
+
+        <article id="beta-adjusted" class="method">
+          <span class="label">residual factor</span>
+          <h3>Beta-adjusted and residual return <a href="#contents">top</a></h3>
+          <p>Expected market return is removed using a rolling beta, leaving an idiosyncratic residual. Daily and intraday variants reverse, rank, or forecast that residual.</p>
+          <p class="refs">Examples: S014, S075; G021, G022, G105, G110-G113. Pair spreads are excluded, but single-asset residual return is included.</p>
+        </article>
+
+        <article id="formulaic-alpha" class="method">
+          <span class="label">feature library</span>
+          <h3>Formulaic OHLCV alpha factors <a href="#contents">top</a></h3>
+          <p>Alpha101, Alpha191, Alpha158, and Alpha360 compose rolling ranks, correlations, returns, quantiles, max/min, volume, VWAP, and close-location expressions into repeatable signals.</p>
+          <p class="refs">Examples: G117-G123; trend/momentum repository inventory.</p>
+        </article>
+
+        <article id="candle-location" class="method">
+          <span class="label">microstructure-free</span>
+          <h3>Intraday candle-location factors <a href="#contents">top</a></h3>
+          <p>Where the close lies inside the open/high/low range, represented as a body/range or close-location ratio, is converted into a directional ranking signal.</p>
+          <p class="refs">Examples: G121; Alpha158 KBAR expressions in G117.</p>
+        </article>
+
+        <article id="analog-momentum" class="method">
+          <span class="label">state model</span>
+          <h3>Historical analog and pattern matching <a href="#contents">top</a></h3>
+          <p>The current market or price-shape vector is compared with prior windows. Future returns from nearest analogs inform a conditional forecast or regime-dependent allocation.</p>
+          <p class="refs">Examples: S046; G099, G163.</p>
+        </article>
+      </section>
+
+      <section id="volume-breadth" class="category">
+        <div class="category-head"><h2>Volume, breadth, and market participation</h2><span class="count">8 methods</span></div>
+        <p class="intro">Volume and breadth methods ask whether a price move is broadly supported, unusually active, or participation-poor.</p>
+        <div class="performance-table-wrap">
+          <table class="performance-table">
+            <caption>S066 passes the numeric test cutoffs but has only 8 test trades; S067 is included as the expanded-window fallback for breadth rotation.</caption>
+            <thead><tr><th rowspan="2">Family</th><th rowspan="2">Variant / fill</th><th colspan="6">Dev</th><th colspan="6" class="test-col">Test</th></tr>
+              <tr><th>Sharpe</th><th>PF</th><th>Total log</th><th>CAGR %</th><th>Max DD %</th><th># trades</th><th class="test-col">Sharpe</th><th class="test-col">PF</th><th class="test-col">Total log</th><th class="test-col">CAGR %</th><th class="test-col">Max DD %</th><th class="test-col"># trades</th></tr></thead>
+            <tbody>
+              <tr><td><a href="../../results/s066_zweig_breadth_thrust/report.md">S066 Zweig breadth thrust</a></td><td>loose / close <span class="sample-note">small n</span></td><td>0.75</td><td>2.95</td><td>0.525</td><td>6.8</td><td>−13.9</td><td>45</td><td class="test-col">1.52</td><td class="test-col">9.32</td><td class="test-col">0.381</td><td class="test-col">14.6</td><td class="test-col">−7.0</td><td class="test-col">8</td></tr>
+              <tr><td><a href="../../results/s067_sector_breadth_rotation/report.md">S067 Sector breadth rotation</a></td><td>sma20_cost10 / next_open <span class="expanded">expanded</span></td><td>0.60</td><td>1.17</td><td>0.697</td><td>9.1</td><td>−35.0</td><td>2,047</td><td class="test-col">1.19</td><td class="test-col">1.35</td><td class="test-col">0.401</td><td class="test-col">15.4</td><td class="test-col">−15.4</td><td class="test-col">800</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <article id="relative-volume" class="method">
+          <span class="label">confirmation</span>
+          <h3>Relative-volume confirmation <a href="#contents">top</a></h3>
+          <p>Current or event-bar volume is divided by rolling average/median volume. It confirms breakouts, distinguishes common gaps from high-participation moves, and filters weak surges.</p>
+          <p class="refs">Examples: S018, S019, S040, S088, S093, S095, S100; G001, G006, G120, G188.</p>
+        </article>
+
+        <article id="volume-zscore" class="method">
+          <span class="label">extreme volume</span>
+          <h3>Volume z-score and capitulation <a href="#contents">top</a></h3>
+          <p>A rolling standardized volume or extreme price decline plus volume spike identifies forced liquidation or unusually broad activity before a reversal.</p>
+          <p class="refs">Examples: S029; G001, G164.</p>
+        </article>
+
+        <article id="obv" class="method">
+          <span class="label">cumulative volume</span>
+          <h3>On-Balance Volume (OBV) <a href="#contents">top</a></h3>
+          <p>OBV cumulatively adds volume on up closes and subtracts it on down closes. It is used as trend confirmation, divergence, or a pump/dump reversal filter.</p>
+          <p class="refs">Examples: G185, G191, G196.</p>
+        </article>
+
+        <article id="cmf" class="method">
+          <span class="label">volume-weighted</span>
+          <h3>Chaikin Money Flow <a href="#contents">top</a></h3>
+          <p>CMF weights volume by where the close sits inside each bar’s range. Positive values indicate accumulation-like buying pressure; negative values indicate distribution-like selling pressure.</p>
+          <p class="refs">Examples: G202.</p>
+        </article>
+
+        <article id="vwap" class="method">
+          <span class="label">volume-weighted price</span>
+          <h3>VWAP, VWAP bands, and VWAP distance <a href="#contents">top</a></h3>
+          <p>VWAP measures cumulative volume-weighted price. It can be an intraday anchor, a mean-reversion center, a band boundary, a trend-reversal exit, or an HMM feature.</p>
+          <p class="refs">Examples: G118, G122, G189; Alpha libraries; HMM experiments L, U, Y.</p>
+        </article>
+
+        <article id="advance-breadth" class="method">
+          <span class="label">market breadth</span>
+          <h3>Advance ratio and breadth thrust <a href="#contents">top</a></h3>
+          <p>Market-wide advancing/declining participation is smoothed, then a sharp transition from weak to strong breadth signals a thrust. DeepThrust’s Zweig implementation uses a 10-day EMA and two-threshold hysteresis.</p>
+          <p class="refs">Examples: S066.</p>
+        </article>
+
+        <article id="sector-breadth" class="method">
+          <span class="label">cross-sectional breadth</span>
+          <h3>Sector breadth and breadth rotation <a href="#contents">top</a></h3>
+          <p>The fraction of stocks above a personal trend benchmark is calculated per sector and standardized cross-sectionally. Sectors with broad internal participation receive stronger rank.</p>
+          <p class="refs">Examples: S067.</p>
+        </article>
+
+        <article id="volume-return-interaction" class="method">
+          <span class="label">interaction</span>
+          <h3>Volume-adjusted and volume-confirmed returns <a href="#contents">top</a></h3>
+          <p>Volume is multiplied, interacted, or lagged with return magnitude/sign to distinguish participation-backed reversals from empty price moves. Directional sizing can be based on the interaction coefficient.</p>
+          <p class="refs">Examples: G021, G022, G120.</p>
+        </article>
+      </section>
+
+      <section id="chart-transforms" class="category">
+        <div class="category-head"><h2>Alternative bars and signal transforms</h2><span class="count">7 methods</span></div>
+        <p class="intro">These techniques change the representation of OHLCV data or transform a noisy signal before applying a rule.</p>
+        <div class="performance-table-wrap">
+          <table class="performance-table">
+            <caption>SSA is the only measured transform-family result meeting both test thresholds in the available result partitions.</caption>
+            <thead><tr><th rowspan="2">Family</th><th rowspan="2">Variant / fill</th><th colspan="6">Dev</th><th colspan="6" class="test-col">Test</th></tr>
+              <tr><th>Sharpe</th><th>PF</th><th>Total log</th><th>CAGR %</th><th>Max DD %</th><th># trades</th><th class="test-col">Sharpe</th><th class="test-col">PF</th><th class="test-col">Total log</th><th class="test-col">CAGR %</th><th class="test-col">Max DD %</th><th class="test-col"># trades</th></tr></thead>
+            <tbody>
+              <tr><td><a href="../../results/g095_ssa_trend/report.md">G095 SSA trend</a></td><td>step42 / close</td><td>0.08</td><td>1.10</td><td>0.011</td><td>0.1</td><td>−35.2</td><td>552</td><td class="test-col">2.09</td><td class="test-col">3.69</td><td class="test-col">0.626</td><td class="test-col">25.0</td><td class="test-col">−8.4</td><td class="test-col">204</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <article id="heikin-ashi" class="method">
+          <span class="label">synthetic bars</span>
+          <h3>Heikin-Ashi <a href="#contents">top</a></h3>
+          <p>Heikin-Ashi averages current and prior candle components to emphasize trend continuity. Catalog uses include consecutive-candle reversals, confirmation, and option-entry direction.</p>
+          <p class="refs">Examples: G016, G128, G137.</p>
+        </article>
+
+        <article id="renko" class="method">
+          <span class="label">range bars</span>
+          <h3>Renko and Median Renko <a href="#contents">top</a></h3>
+          <p>Price boxes suppress minor time and price noise. Strategies trade direction changes, MA crosses, SuperTrend state, and pullbacks on the transformed bars rather than fixed-time candles.</p>
+          <p class="refs">Examples: G075, G087-G090 and the repository inventory.</p>
+        </article>
+
+        <article id="kagi" class="method">
+          <span class="label">state chart</span>
+          <h3>Kagi charts <a href="#contents">top</a></h3>
+          <p>Kagi lines reverse only after a threshold is crossed, emphasizing direction state. A pair strategy uses Kagi state to switch between trend and reversal, but the display/transform is technical independently of its pair context.</p>
+          <p class="refs">Examples: G050 (method noted; pair trade excluded from this report).</p>
+        </article>
+
+        <article id="pivot-points" class="method">
+          <span class="label">levels</span>
+          <h3>Pivot points <a href="#contents">top</a></h3>
+          <p>Prior period high/low/close are combined into reference levels for reversal or support/resistance. Crypto community strategies use pivot-based reversal signals.</p>
+          <p class="refs">Examples: G185.</p>
+        </article>
+
+        <article id="ssa" class="method">
+          <span class="label">decomposition</span>
+          <h3>Singular Spectrum Analysis (SSA) <a href="#contents">top</a></h3>
+          <p>Time-series embedding and singular-value decomposition separate trend-like and residual components. The leading component becomes a smoother directional signal.</p>
+          <p class="refs">Examples: G095.</p>
+        </article>
+
+        <article id="pca" class="method">
+          <span class="label">dimension reduction</span>
+          <h3>PCA-based feature compression <a href="#contents">top</a></h3>
+          <p>Principal components decorrelate correlated OHLCV/technical features before forecasting or regime fitting. DeepThrust’s HMM ablations evaluate PCA as a way to retain trend variables without unstable covariance.</p>
+          <p class="refs">Examples: HMM PCA experiments; G117/G160 feature pipelines.</p>
+        </article>
+
+        <article id="standardization" class="method">
+          <span class="label">preprocessing</span>
+          <h3>Winsorization, demeaning, percentile rank, and standardization <a href="#contents">top</a></h3>
+          <p>Raw technical features are clipped, industry/market-demeaned, percentile-ranked, or z-scored before comparison. These transforms affect signal scale and cross-sectional comparability rather than creating a new price pattern.</p>
+          <p class="refs">Examples: G003, G014, G021, G102, G105, G109, G115; HMM train-window standardization; Alpha operators.</p>
+        </article>
+      </section>
+
+      <section id="quant-models" class="category">
+        <div class="category-head"><h2>Quantitative regime and forecasting models</h2><span class="count">9 methods</span></div>
+        <p class="intro">This category contains models that consume technical-market variables. Their statistical machinery is not classical charting, but the methods are included because the catalog explicitly uses them to create or filter trading signals.</p>
+        <div class="performance-table-wrap">
+          <table class="performance-table">
+            <caption>Numeric test cutoffs pass, but both examples have very few test trades; do not infer reliable edge from these samples.</caption>
+            <thead><tr><th rowspan="2">Family</th><th rowspan="2">Variant / fill</th><th colspan="6">Dev</th><th colspan="6" class="test-col">Test</th></tr>
+              <tr><th>Sharpe</th><th>PF</th><th>Total log</th><th>CAGR %</th><th>Max DD %</th><th># trades</th><th class="test-col">Sharpe</th><th class="test-col">PF</th><th class="test-col">Total log</th><th class="test-col">CAGR %</th><th class="test-col">Max DD %</th><th class="test-col"># trades</th></tr></thead>
+            <tbody>
+              <tr><td><a href="../../results/hmm_regime/report.md">HMM regime</a></td><td>gld / close <span class="sample-note">10 test trades</span></td><td>0.24</td><td>1.74</td><td>0.152</td><td>1.9</td><td>−19.2</td><td>31</td><td class="test-col">2.06</td><td class="test-col">11.53</td><td class="test-col">0.589</td><td class="test-col">23.4</td><td class="test-col">−6.5</td><td class="test-col">10</td></tr>
+              <tr><td><a href="../../results/markov_regime/report.md">Markov regime</a></td><td>w40 / next_open <span class="sample-note">5 test trades</span></td><td>0.64</td><td>3.18</td><td>0.595</td><td>7.7</td><td>−29.3</td><td>24</td><td class="test-col">1.58</td><td class="test-col">22.90</td><td class="test-col">0.524</td><td class="test-col">20.6</td><td class="test-col">−10.9</td><td class="test-col">5</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <article id="markov-chain" class="method">
+          <span class="label">regime</span>
+          <h3>Observable Markov regime filter <a href="#contents">top</a></h3>
+          <p>Observed market states are discretized into labels, a transition matrix is estimated, and current/next-state probabilities become gate, exit, or sizing overlays. DeepThrust versions include hysteresis, shrinkage, debounce, n-step matrices, and stationary-state comparisons.</p>
+          <p class="refs">DeepThrust <code>markov_regime</code>; HMM/Markov overview.</p>
+        </article>
+
+        <article id="hmm" class="method">
+          <span class="label">regime</span><span class="label">implemented</span>
+          <h3>Hidden Markov Model regimes <a href="#contents">top</a></h3>
+          <p>A latent regime emits technical feature vectors. Baum-Welch fits transition/emission parameters, and causal forward filtering produces current regime probabilities. Baseline features include returns, volume change, MA spread, ATR, realized volatility, and skewness.</p>
+          <p class="refs">DeepThrust <code>hmm_regime</code>; HMM ablation experiments; <a href="markov/Overview.md">Overview</a>.</p>
+        </article>
+
+        <article id="switching-models" class="method">
+          <span class="label caution">reference / not yet ported</span>
+          <h3>Markov-switching AR/GARCH and TVTP models <a href="#contents">top</a></h3>
+          <p>MS-AR allows regime-specific autoregression and residual variance; MS-GARCH allows regime-specific volatility dynamics; TVTP makes state transitions depend on observed market variables. These appear in the quantitative design reference but are explicitly not yet ported.</p>
+          <p class="refs">DeepThrust markov overview; not included in the 90+209 strategy counts.</p>
+        </article>
+
+        <article id="ml-features" class="method">
+          <span class="label">prediction</span>
+          <h3>Supervised models on technical features <a href="#contents">top</a></h3>
+          <p>Tree ensembles, SVM, LDA/QDA, linear models, and neural networks predict next-period class/return from engineered OHLCV and indicator features. The report includes technical-feature models but excludes sentiment/fundamental inputs and pair-fair-value models.</p>
+          <p class="refs">Examples: G159-G162, G166, G167, G169, G172, G173.</p>
+        </article>
+
+        <article id="knn" class="method">
+          <span class="label">similarity</span>
+          <h3>Pattern-similarity and k-NN forecasts <a href="#contents">top</a></h3>
+          <p>A normalized current price sequence is matched to historical neighborhoods. Similarity-weighted next moves, or the nearest-neighbor class, become the forecast signal.</p>
+          <p class="refs">Examples: G163; analogous matching in S046 and G099.</p>
+        </article>
+
+        <article id="anomaly" class="method">
+          <span class="label">unsupervised</span>
+          <h3>Technical anomaly detection <a href="#contents">top</a></h3>
+          <p>Isolation-style or clustering models flag unusual combinations of return, range, volatility, and volume before a large move. The signal is an anomaly score rather than a conventional directional indicator.</p>
+          <p class="refs">Examples: G164.</p>
+        </article>
+
+        <article id="sequence-models" class="method">
+          <span class="label">deep learning</span>
+          <h3>Sequence models <a href="#contents">top</a></h3>
+          <p>LSTM, GRU, TCN, Transformer, TFT, ALSTM, and related models consume rolling technical features or raw normalized OHLCV windows to predict return, state, or position. Pair-spread sequence models are excluded.</p>
+          <p class="refs">Examples: G159-G160, G175, G177, and the sequence-model families in the repository inventory.</p>
+        </article>
+
+        <article id="reinforcement" class="method">
+          <span class="label">policy learning</span>
+          <h3>Reinforcement-learning policies <a href="#contents">top</a></h3>
+          <p>OHLCV windows, indicators, regime variables, and volatility form the state; discrete trade or continuous portfolio actions are learned against a reward. The report excludes pair-position RL and any execution-only policy.</p>
+          <p class="refs">Examples: G178-G180.</p>
+        </article>
+
+        <article id="cusum" class="method">
+          <span class="label">labeling</span><span class="label">event filter</span>
+          <h3>CUSUM filters and triple-barrier labels <a href="#contents">top</a></h3>
+          <p>CUSUM detects a cumulative change in a feature series; triple barriers create labels from volatility-scaled upper/lower exits or a time limit. These are technical event-sampling and target-construction methods for model training.</p>
+          <p class="refs">Examples: G161, G169.</p>
+        </article>
+      </section>
+
+      <section id="risk-overlays" class="category">
+        <div class="category-head"><h2>Technical trade management</h2><span class="count">3 methods</span></div>
+        <p class="intro">These do not forecast direction but are consistently used with technical entries, and therefore belong in the method catalog.</p>
+        <div class="performance-table-wrap">
+          <table class="performance-table">
+            <caption>Selected systems with ATR/chandelier management that meet the test cutoffs.</caption>
+            <thead><tr><th rowspan="2">Family</th><th rowspan="2">Variant / fill</th><th colspan="6">Dev</th><th colspan="6" class="test-col">Test</th></tr>
+              <tr><th>Sharpe</th><th>PF</th><th>Total log</th><th>CAGR %</th><th>Max DD %</th><th># trades</th><th class="test-col">Sharpe</th><th class="test-col">PF</th><th class="test-col">Total log</th><th class="test-col">CAGR %</th><th class="test-col">Max DD %</th><th class="test-col"># trades</th></tr></thead>
+            <tbody>
+              <tr><td><a href="../../results/s091_donchian55_chandelier/report.md">S091 Donchian / Chandelier</a></td><td>cap025 / next_open</td><td>0.45</td><td>1.44</td><td>0.576</td><td>7.7</td><td>−31.7</td><td>461</td><td class="test-col">0.84</td><td class="test-col">1.60</td><td class="test-col">0.373</td><td class="test-col">14.2</td><td class="test-col">−10.0</td><td class="test-col">173</td></tr>
+              <tr><td><a href="../../results/g068_stoch_rsi_chandelier/report.md">G068 Stoch/RSI Chandelier</a></td><td>strict / next_open <span class="sample-note">22 test trades</span></td><td>−0.32</td><td>0.78</td><td>−0.010</td><td>−0.1</td><td>−2.0</td><td>38</td><td class="test-col">1.03</td><td class="test-col">2.75</td><td class="test-col">0.019</td><td class="test-col">0.7</td><td class="test-col">−0.7</td><td class="test-col">22</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <article id="trailing-stops" class="method">
+          <span class="label">management</span>
+          <h3>ATR and chandelier trailing stops <a href="#contents">top</a></h3>
+          <p>Stops are advanced with price extremes while maintaining a volatility-scaled buffer. Variants use fixed ATR distance, highest-high ATR trails, Keltner/SuperTrend/Parabolic boundaries, or recent swing structure.</p>
+          <p class="refs">Examples: S036, S091; G068, G070, G091; PAL execution dials.</p>
+        </article>
+
+        <article id="swing-stops" class="method">
+          <span class="label">management</span>
+          <h3>Swing-structure stops and targets <a href="#contents">top</a></h3>
+          <p>Invalidation is placed beyond the defining swing, zone, or level, and the target can be the next opposing swing. A structural break can also force early exit even when a generic stop is intact.</p>
+          <p class="refs">S093; PAL stop/target dials; noted as a future research direction in <a href="../Strats_to_explore_more.md">Strats_to_explore_more.md</a>.</p>
+        </article>
+
+        <article id="risk-multiples" class="method">
+          <span class="label">management</span>
+          <h3>R-multiple and time exits <a href="#contents">top</a></h3>
+          <p>Profit targets and ratchets are expressed as 1R/2R/3R from technical invalidation. Time exits close stale setups after a fixed bar count, and ratchets lock progress without forecasting a new level.</p>
+          <p class="refs">PAL 1R/2R/3R, 96-bar time exit; G068/G198 management patterns.</p>
+        </article>
+      </section>
+
+      <section id="scope" class="category">
+        <div class="category-head"><h2>Scope, exclusions, and research backlog</h2></div>
+        <div class="grid-2">
+          <div class="note excluded">
+            <h3>Excluded as structural, alternative, or non-technical edges</h3>
+            <ul class="exclude-list">
+              <li>All pairs, spread, cointegration, PCA residual, and statistical-arbitrage trading.</li>
+              <li>Explicit exchange/venue arbitrage, triangular arbitrage, market making, order-book microstructure, and optimal execution.</li>
+              <li>Calendar-only, overnight-premium, holiday, FOMC, options-expiry, dividend, earnings, and news effects.</li>
+              <li>Fundamental value, yield-curve, insider, sentiment, LLM/news, and macro-thematic signals.</li>
+              <li>Futures carry/basis, option payoff construction, delta/gamma hedging, IV-surface arbitrage, and pair volatility trades.</li>
+              <li>Grid, martingale, DCA, fixed-position ladders, and other exposure schemes without a technical directional signal.</li>
+            </ul>
+          </div>
+          <div class="note warning">
+            <h3>Research backlog, not counted as used methods</h3>
+            <p><strong>Volumatic VIDYA</strong> and <strong>Volumatic Trend</strong> are named in <a href="../Strats_to_explore_more.md">Strats_to_explore_more.md</a> as candidates to add for volume confirmation, but no cataloged strategy currently uses them. A 200-EMA regime filter is also suggested; EMA200 itself is not part of the existing method references cited above.</p>
+            <p><strong>Not cataloged as methods in this report:</strong> Student-t HMM emissions, full-covariance HMMs, and PCA-HMM experiments are planned research configurations unless the HMM document shows a completed implementation/result.</p>
+          </div>
+        </div>
+        <div class="note">
+          <h3>Reading the strategy IDs</h3>
+          <p><code>S###</code> entries come from the curated 105-strategy catalog (90 surviving strategy records after catalog merges). <code>G###</code> entries come from the 209-strategy GitHub catalog. Duplicate G entries are described once by method and their overlap does not multiply the method count. PAL methods come from the ten-setup DeepThrust Price Action Lab.</p>
+        </div>
+      </section>
+
+      <section id="sources">
+        <h2>Sources scanned</h2>
+        <ul class="source-list">
+          <li><a href="Trading%20Strategy%20Catalog%20%28105%20strategies%2C%20markdown%29.md">Trading Strategy Catalog (105 strategies, markdown)</a> and its <a href="Trading%20Strategy%20Catalog%20%28JSON%20for%20coding%20agent%29.json">JSON companion</a></li>
+          <li><a href="GitHub%20Strategy%20Catalog.md">GitHub Strategy Catalog</a> and its <a href="GitHub%20Strategy%20Catalog%20%28JSON%20for%20coding%20agent%29.json">JSON companion</a></li>
+          <li><a href="GitHub%20Trading%20Algorithm%20Repository%20Inventory.md">GitHub Trading Algorithm Repository Inventory</a> for additional named indicator and strategy coverage</li>
+          <li><a href="markov/Overview.md">Markov regime overview</a> and <a href="markov/hmm_ablation.md">HMM feature engineering / ablation report</a></li>
+          <li><a href="../price_action_lab_plan.md">Price Action Lab plan</a> and <a href="../../rulebook.md">PAL rulebook</a></li>
+          <li><a href="../Strats_to_explore_more.md">Strats_to_explore_more.md</a>, including the VIX MA and PAL Sweep &amp; Reclaim notes</li>
+        </ul>
+        <p class="footer">Generated for DeepThrust on 2026-11-25. This report is a catalog/index, not a recommendation to trade or an independent performance validation.</p>
+      </section>
+    </main>
+  </div>
+  <script>
+    const methods = document.querySelectorAll(".method");
+    document.getElementById("method-count").textContent = methods.length;
+    document.querySelectorAll(".category").forEach(category => {
+      const count = category.querySelector(".count");
+      if (count && category.querySelectorAll(".method").length) {
+        count.textContent = category.querySelectorAll(".method").length + " methods";
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "publication_url": "https://www.tradingview.com/script/Otr72H8f-Williams-Alligator/",
+  "publication_id": "Otr72H8f",
+  "title": "Williams Alligator",
+  "pine_id": "PUB;a0c4298b4b464199b556fdb05215093e",
+  "published_version": 1,
+  "source_version": "1.0",
+  "script_type": "study",
+  "script_access": "open_no_auth",
+  "downloaded_utc": "2026-11-25T23:55:26.805959+00:00",
+  "source_sha256": "8ebd5fcf79d242ef4badb6b60ff74a48706057fe4406dd5db812deaec595045a",
+  "source_bytes": 3241,
+  "license_note": "Original source and license notices preserved unchanged. Open-source visibility does not waive author licensing or TradingView reuse rules."
+}

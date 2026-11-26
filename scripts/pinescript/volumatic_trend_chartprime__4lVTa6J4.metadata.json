@@ -1,0 +1,14 @@
+{
+  "publication_url": "https://www.tradingview.com/script/4lVTa6J4-Volumatic-Trend-ChartPrime/",
+  "publication_id": "4lVTa6J4",
+  "title": "Volumatic Trend [ChartPrime]",
+  "pine_id": "PUB;900fe53643ab4defb8b0c9bda9c70a0b",
+  "published_version": 1,
+  "source_version": "1.0",
+  "script_type": "study",
+  "script_access": "open_no_auth",
+  "downloaded_utc": "2026-11-25T23:53:47.909353+00:00",
+  "source_sha256": "2940c727d887591319b62e3337fc88ad867cfc17fd168b41ffafc4506ed663b0",
+  "source_bytes": 4419,
+  "license_note": "Original source and license notices preserved unchanged. Open-source visibility does not waive author licensing or TradingView reuse rules."
+}

@@ -1,0 +1,14 @@
+{
+  "publication_url": "https://www.tradingview.com/script/llhVjhA5-Volumatic-Variable-Index-Dynamic-Average-BigBeluga/",
+  "publication_id": "llhVjhA5",
+  "title": "Volumatic Variable Index Dynamic Average [BigBeluga]",
+  "pine_id": "PUB;04a9de6fcdeb4a34b6c82bf53358fdae",
+  "published_version": 4,
+  "source_version": "4.0",
+  "script_type": "study",
+  "script_access": "open_no_auth",
+  "downloaded_utc": "2026-11-25T23:41:54.325423+00:00",
+  "source_sha256": "44220518231ffaec6c7f44b414e6d375cbd453c9733c49f65de4dff736d2c34b",
+  "source_bytes": 10358,
+  "license_note": "Original source and license notices preserved unchanged. Open-source visibility does not waive author licensing or TradingView reuse rules."
+}

@@ -1,0 +1,14 @@
+{
+  "publication_url": "https://www.tradingview.com/script/AqXxNS7j-Chandelier-Exit/",
+  "publication_id": "AqXxNS7j",
+  "title": "Chandelier Exit [everget]",
+  "pine_id": "PUB;2YTE3ybw6dfE6uqf2Dq8xazUWzCUrwXm",
+  "published_version": 8,
+  "source_version": "8.0",
+  "script_type": "study",
+  "script_access": "open_no_auth",
+  "downloaded_utc": "2026-11-25T23:54:54.716086+00:00",
+  "source_sha256": "834f81032be481d813805f0eeb3f74fe87a383077600238febfc5c4450c6f889",
+  "source_bytes": 3455,
+  "license_note": "Original source and license notices preserved unchanged. Open-source visibility does not waive author licensing or TradingView reuse rules."
+}

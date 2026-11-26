@@ -1,0 +1,14 @@
+{
+  "publication_url": "https://www.tradingview.com/script/AWNvbPRM-Nadaraya-Watson-Rational-Quadratic-Kernel-Non-Repainting/",
+  "publication_id": "AWNvbPRM",
+  "title": "Nadaraya-Watson: Rational Quadratic Kernel (Non-Repainting)",
+  "pine_id": "PUB;2d248c31251241019d09e02985755c71",
+  "published_version": 5,
+  "source_version": "5.0",
+  "script_type": "study",
+  "script_access": "open_no_auth",
+  "downloaded_utc": "2026-11-25T23:54:53.462833+00:00",
+  "source_sha256": "cd1e94521e77201b919e057ba321cea0828507513dde4ee75ab97577fa19f0ed",
+  "source_bytes": 3914,
+  "license_note": "Original source and license notices preserved unchanged. Open-source visibility does not waive author licensing or TradingView reuse rules."
+}

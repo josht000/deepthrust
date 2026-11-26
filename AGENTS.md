@@ -9,3 +9,19 @@
 - Plot the cumulative log returns of the benchmark such as SPY or QQQ alongside the strategy's cumulative log returns to visualize performance.
 - When refactoring code or adding new features, make sure to update the documentation and examples especially in the docs\strategies\Trading Strategy Catalog (105 strategies, markdown).md file or any other relevant documentation.
 - always implement strategies with the rules from .devin/skills/implement_strat/SKILL.md
+
+## Active research tools
+
+- `tools\tradingview_algo_scraper.py`: download publicly open-source TradingView indicator
+  or strategy Pine source without authentication. Run with the Windows Python environment:
+  `C:\data\envs\trading_framework\Scripts\python.exe tools\tradingview_algo_scraper.py "<script URL>"`.
+  Default output is `scripts\pinescript\<descriptive_title>__<publication_id>.pine` plus
+  `.metadata.json` provenance; override with `--output-dir` or `--output-file`.
+  Never bypass protected/invite-only access; preserve source/license notices and refuse
+  existing-file overwrite. Open-source visibility does not waive license restrictions.
+  The initial Volumatic VIDYA sample by BigBeluga is CC BY-NC-SA 4.0 (noncommercial).
+  Uses only the standard library; public endpoint changes fail explicitly and need maintenance.
+  Supports legacy numeric/alphanumeric publication IDs and versionless Pine v1 without
+  modifying the source. See README for generic-name collection equivalents; do not
+  attribute supplied rankings or profit factors to those implementations without validation.
+  Focused validation: `C:\data\envs\trading_framework\Scripts\python.exe -m unittest discover -s tests -p test_tradingview_algo_scraper.py`.

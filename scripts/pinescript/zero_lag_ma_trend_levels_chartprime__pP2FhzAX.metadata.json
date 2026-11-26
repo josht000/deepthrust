@@ -1,0 +1,14 @@
+{
+  "publication_url": "https://www.tradingview.com/script/pP2FhzAX-Zero-Lag-MA-Trend-Levels-ChartPrime/",
+  "publication_id": "pP2FhzAX",
+  "title": "Zero-Lag MA Trend Levels [ChartPrime]",
+  "pine_id": "PUB;0ded7d1e366849b381499bbb2b2ce9a4",
+  "published_version": 1,
+  "source_version": "1.0",
+  "script_type": "study",
+  "script_access": "open_no_auth",
+  "downloaded_utc": "2026-11-25T23:53:55.850491+00:00",
+  "source_sha256": "11fe3b96e098f7bc83c159ba37a55109981deb02255332ee2aa318eeb923b26d",
+  "source_bytes": 4575,
+  "license_note": "Original source and license notices preserved unchanged. Open-source visibility does not waive author licensing or TradingView reuse rules."
+}

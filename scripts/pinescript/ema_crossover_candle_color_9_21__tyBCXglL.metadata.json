@@ -1,0 +1,14 @@
+{
+  "publication_url": "https://www.tradingview.com/script/tyBCXglL-EMA-Crossover-Candle-Color-9-21/",
+  "publication_id": "tyBCXglL",
+  "title": "EMA Crossover Candle Color - 9/21",
+  "pine_id": "PUB;b7029a6a527a40138f5d4c559658875f",
+  "published_version": 1,
+  "source_version": "1.0",
+  "script_type": "study",
+  "script_access": "open_no_auth",
+  "downloaded_utc": "2026-11-25T23:54:57.836879+00:00",
+  "source_sha256": "eff2c7c9b04d1aae28f37c83b416cd138c7c164146d08b6e099ffdf00736af0c",
+  "source_bytes": 684,
+  "license_note": "Original source and license notices preserved unchanged. Open-source visibility does not waive author licensing or TradingView reuse rules."
+}

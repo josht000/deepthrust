@@ -1,0 +1,14 @@
+{
+  "publication_url": "https://www.tradingview.com/script/hg92pFwS-Hull-Suite/",
+  "publication_id": "hg92pFwS",
+  "title": "Hull Suite",
+  "pine_id": "PUB;tAMed007BRbJ7g7QbaMNgynd1CGusK5b",
+  "published_version": 10,
+  "source_version": "10.0",
+  "script_type": "study",
+  "script_access": "open_no_auth",
+  "downloaded_utc": "2026-11-25T23:54:55.759011+00:00",
+  "source_sha256": "37bd210b34f3672c9c263336844d2658b17b8c180785d8fa63e65ef102fbbe77",
+  "source_bytes": 2261,
+  "license_note": "Original source and license notices preserved unchanged. Open-source visibility does not waive author licensing or TradingView reuse rules."
+}

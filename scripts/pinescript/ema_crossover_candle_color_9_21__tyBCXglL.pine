@@ -1,0 +1,20 @@
+//@version=6
+indicator('EMA Crossover Candle Color - 9/21', overlay = true)
+
+// Define EMAs
+ema9  = ta.ema(close, 9)
+ema21 = ta.ema(close, 21)
+
+// Define crossover conditions
+bullishCross = ta.crossover(ema9, ema21)
+bearishCross = ta.crossunder(ema9, ema21)
+
+// Set candle colors (green on bullish cross, red on bearish cross, na otherwise)
+candleColor = bullishCross ? color.green : bearishCross ? color.red : na
+
+// Plot candles with custom colors
+plotcandle(open, high, low, close, color = candleColor, wickcolor = color.gray, bordercolor = color.black)
+
+// Optionally plot EMAs
+plot(ema9,  color = color.orange, title = 'EMA 9')
+plot(ema21, color = color.blue,   title = 'EMA 21')

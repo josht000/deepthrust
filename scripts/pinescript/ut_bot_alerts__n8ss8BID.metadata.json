@@ -1,0 +1,14 @@
+{
+  "publication_url": "https://www.tradingview.com/script/n8ss8BID-UT-Bot-Alerts/",
+  "publication_id": "n8ss8BID",
+  "title": "UT Bot Alerts",
+  "pine_id": "PUB;fvKf7ZbacOxo47bpXI9rDSN0npXIk48x",
+  "published_version": 1,
+  "source_version": "1.0",
+  "script_type": "study",
+  "script_access": "open_no_auth",
+  "downloaded_utc": "2026-11-25T23:54:51.262556+00:00",
+  "source_sha256": "d17fdc1d34a20107dbb853316886ac8c27803b159f379e66c685810d7e10410c",
+  "source_bytes": 1822,
+  "license_note": "Original source and license notices preserved unchanged. Open-source visibility does not waive author licensing or TradingView reuse rules."
+}

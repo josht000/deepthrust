@@ -1,0 +1,14 @@
+{
+  "publication_url": "https://www.tradingview.com/script/Cc7xGmYO-Donchian-Channels-Gu5/",
+  "publication_id": "Cc7xGmYO",
+  "title": "Donchian Channels [Gu5]",
+  "pine_id": "PUB;4e08d8e0c5e84d9a8c01db32c728fb5a",
+  "published_version": 2,
+  "source_version": "2.0",
+  "script_type": "study",
+  "script_access": "open_no_auth",
+  "downloaded_utc": "2026-11-25T23:54:58.964757+00:00",
+  "source_sha256": "7d7443b0c08cd250e2d94183f8718fbd74b8b1ac9a56775b508a6c6cf6643736",
+  "source_bytes": 9266,
+  "license_note": "Original source and license notices preserved unchanged. Open-source visibility does not waive author licensing or TradingView reuse rules."
+}

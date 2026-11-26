@@ -1,0 +1,14 @@
+{
+  "publication_url": "https://www.tradingview.com/script/l2mefDKN-Money-Flow-Profile-LuxAlgo/",
+  "publication_id": "l2mefDKN",
+  "title": "Money Flow Profile [LuxAlgo]",
+  "pine_id": "PUB;051560ef7a804ff8b59817575c6b631a",
+  "published_version": 3,
+  "source_version": "3.0",
+  "script_type": "study",
+  "script_access": "open_no_auth",
+  "downloaded_utc": "2026-11-25T23:53:45.221641+00:00",
+  "source_sha256": "6a051bc02884e29628943dae8c1f11ae5265e415da43b65e7339c4c84136106c",
+  "source_bytes": 16341,
+  "license_note": "Original source and license notices preserved unchanged. Open-source visibility does not waive author licensing or TradingView reuse rules."
+}

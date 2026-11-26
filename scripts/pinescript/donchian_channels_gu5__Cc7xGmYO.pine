@@ -1,0 +1,186 @@
+// © 2023 Gustavo Cardelle (gu5tavo71). Some Rights Reserved.
+// This Pine Script™ code is subject to the terms of Creative Commons:
+// Attribution-NonCommercial 4.0 International (CC BY-NC 4.0) https://creativecommons.org/licenses/by-nc/4.0/
+// You are free to Share & Adapt this script, under the following terms: Attribution & NonCommercial. No warranty. No liability.
+
+//@version=6
+VERSION                   = 'v1_4_48'// 2024.12.23
+indicator(
+  'Donchian Channels [Gu5]',
+  shorttitle             = 'DC ' + VERSION,
+  overlay                 = true,
+  explicit_plot_zorder    = true)
+
+// Project #687
+// Donchian Channels developed by Richard Donchian
+// This script reuses open source code from another authors: @PineCoders, Built-in Library, and Community Scripts.
+// Disclaimer: I am not a financial advisor. For purpose educate only. Use at your own risk.
+
+
+// ——————————— <constant_declarations>
+//<my colors>
+C_GREEN      =                   #006400    //Green
+C_GREENLIGHT =                   #388e3c    //Green Light
+C_RED        =                   #8B0000    //Red
+C_REDLIGHT   =                   #b71c1c    //Red Light
+
+// ——————————— <input>          |           |                               |                        Line length guide |
+i_dcLen      = input.int       (20,        'Length'                        , minval = 1)
+
+G_DISPLAY    = 'Display'
+i_showBasis  = input.bool      (true,      '■ Basis On/Off'                , group   = G_DISPLAY)
+i_alertOn    = input.bool      (false,     '■ Alert On/Off'                , group   = G_DISPLAY)
+i_showFill   = input.bool      (false,     '■ Fill On/Off'                 , group   = G_DISPLAY)
+i_showBarCol = input.bool      (true,      '■ Bar Color On/Off'            , group   = G_DISPLAY)
+i_showClose  = input.bool      (false,     '■ Close Alert On/Off'          , group   = G_DISPLAY)
+
+// ——————————— <calculations>
+//<set initial values>
+dc           = 0.0
+dcDirCond    = 0.0
+dcTopDir     = 0.0
+dcBotDir     = 0.0
+
+dcTop        = ta.highest(i_dcLen)
+dcBot        = ta.lowest (i_dcLen)
+dcBasis      = math.avg(dcTop, dcBot)
+
+dc          := dc[1] !=  1 and dcTop > dcTop[1] ?  1 :
+               dc[1] != -1 and dcBot < dcBot[1] ? -1 : nz(dc[1])
+
+dcDirUp      = dcTop > dcTop[1]
+dcDirDn      = dcBot < dcBot[1]
+dcBasisUp    = ta.crossunder(close, dcBasis)
+dcBasisDn    = ta.crossover(close, dcBasis)
+dcDirZero    = dcBasisUp or dcBasisDn
+dcDirCond   := dcDirCond[1] !=  1 and dcDirUp   ?  1 :
+               dcDirCond[1] != -1 and dcDirDn   ? -1 :
+               dcDirCond[1] !=  0 and dcDirZero ?  0 : nz(dcDirCond[1])
+dcDir        = dcDirCond == 0 ? 0 :
+               dc        == 1 ? 1 : -1
+dcTopDir    := dcTop < dcTop[1] ?  0 :
+               dcTop > dcTop[1] ?  1 : nz(dcTopDir[1])
+dcBotDir    := dcBot > dcBot[1] ?  0 :
+               dcBot < dcBot[1] ? -1 : nz(dcBotDir[1])
+dcRange      = dcTopDir == 0 and dcBotDir == 0
+
+
+//<condition>
+// @variable (float) 1 for Long, -1 for Short and 0 for eXit (flat)
+var float condition = 0.0
+// Decimals are added to identify the multiple states (combinatorics), before and after an operation.
+// ┌────────────┬────────┬────────────────────────────────────┬───────────┬─────────────┐
+// │  var_name  │ signal │             description            │ new_value │    type     │
+// ├────────────┼────────┼────────────────────────────────────┼───────────┼─────────────┤
+// │ longE      │ LE     │ Long Entry                         │      1.00 │ Entry Long  │
+// │ shortE     │ SE     │ Short Entry                        │     -1.00 │ Entry Short │
+// │ longX      │ LX     │ Long eXit                          │      0.01 │ Exit Long   │
+// │ shortX     │ SX     │ Short eXit                         │     -0.01 │ Exit Short  │
+// │ longSL     │ LxSL   │ Stop Loss for Long                 │      0.02 │ Exit Long   │
+// │ shortSL    │ SxSL   │ Stop Loss for Short                │     -0.02 │ Exit Short  │
+// │ longTP     │ LxTP   │ Take Profit for Long               │      0.03 │ Exit Long   │
+// │ shortTP    │ SxTP   │ Take Profit for Short              │     -0.03 │ Exit Short  │
+// └────────────┴────────┴────────────────────────────────────┴───────────┴─────────────┘
+
+//<rules>
+longErule    = dcTop > dcTop[1]
+shortErule   = dcBot < dcBot[1]
+longXrule    = i_showClose ? ta.crossunder(close, dcBasis) : false
+shortXrule   = i_showClose ? ta.crossover (close, dcBasis) : false
+//<conditions>
+condition   := condition[1] !=  1 and longErule  ?  1 :
+               condition[1] != -1 and shortErule ? -1 :
+               condition[1] !=  0 and longXrule  ?  0 :
+               condition[1] !=  0 and shortXrule ?  0 : nz(condition[1])
+longE        = condition[1] !=  1 and condition ==  1
+shortE       = condition[1] != -1 and condition == -1
+longX        = condition[1] ==  1 and longXrule
+shortX       = condition[1] == -1 and shortXrule
+
+//<color>
+c_range      = dcRange or condition ==  0
+c_dcTop      = c_range                           ? color.new(color.gray,   75) :
+               condition ==  1                   ? color.new(color.green,   0) :
+               condition ==  0                   ? color.new(color.orange,  0) :
+               dcRange                           ? color.new(color.orange,  0) :
+               color.new(color.gray,   75)
+c_dcBot      = c_range                           ? color.new(color.gray,   75) :
+               condition == -1                   ? color.new(color.red,     0) :
+               condition ==  0                   ? color.new(color.orange,  0) :
+               color.new(color.gray,   75)
+c_dcBasis    = dcRange                           ? color.new(color.orange,  0) :
+               dc ==  1                          ? color.new(color.green,  25) :
+               dc == -1                          ? color.new(color.red,    25) : na
+c_dcFill     = dcRange                           ? color.new(color.orange, 80) :
+               dc ==  1                          ? color.new(color.green,  80) :
+               dc == -1                          ? color.new(color.red,    80) : na
+c_barCol     = c_range         and open <= close ? color.new(color.orange,  0) :
+               c_range         and open >  close ? color.new(color.yellow,  0) :
+               condition ==  1 and open <= close ? color.new(C_GREEN,       0) :
+               condition ==  1 and open >  close ? color.new(color.green,   0) :
+               condition == -1 and open >= close ? color.new(C_RED,         0) :
+               condition == -1 and open <  close ? color.new(color.red,     0) :
+               color.new(color.gray, 0)
+
+// ——————————— <visuals>
+plot(
+  i_showBasis ? dcBasis : na,
+  title      = 'Basis',
+  linewidth  = 2,
+  color      = c_dcBasis)
+p_dcTop      = plot(
+  dcTop,
+  title      = 'Top',
+  linewidth  = 1,
+  color      = c_dcTop)
+p_dcBot      = plot(
+  dcBot,
+  title      = 'Bottom',
+  linewidth  = 1,
+  color      = c_dcBot)
+fill(
+  p_dcTop, p_dcBot,
+  title      = 'Background',
+  color      = i_showFill ? c_dcFill : na)
+//<alerts labels>
+plotshape(
+  i_alertOn and longE  ? close : na,
+  title      = 'Long',
+  text       = 'Long',
+  textcolor  = color.white,
+  color      = color.new(color.green, 0),
+  style      = shape.labelup,
+  size       = size.normal,
+  location   = location.belowbar)
+plotshape(
+  i_alertOn and shortE ? close : na,
+  title      = 'Short',
+  text       = 'Short',
+  textcolor  = color.white,
+  color      = color.new(color.red, 0),
+  style      = shape.labeldown,
+  size       = size.normal,
+  location   = location.abovebar)
+plotshape(
+  i_alertOn and (longX or shortX) ? close : na,
+  title      = 'Close',
+  text       = 'Close',
+  textcolor  = color.new(color.yellow, 0),
+  color      = color.new(color.yellow, 0),
+  style      = shape.xcross,
+  size       = size.small,
+  location   = location.absolute)
+barcolor(i_showBarCol ? c_barCol : na)
+
+// ——————————— <alerts>
+if longE or shortE or longX or shortX
+    alert(message = 'Any Alert',   freq = alert.freq_once_per_bar_close)
+if longE
+    alert(message = 'Long Entry',  freq = alert.freq_once_per_bar_close)
+if shortE
+    alert(message = 'Short Entry', freq = alert.freq_once_per_bar_close)
+if longX
+    alert(message = 'Long Exit',   freq = alert.freq_once_per_bar_close)
+if shortX
+    alert(message = 'Short Exit',  freq = alert.freq_once_per_bar_close)
+

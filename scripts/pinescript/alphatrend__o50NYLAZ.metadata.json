@@ -1,0 +1,14 @@
+{
+  "publication_url": "https://www.tradingview.com/script/o50NYLAZ-AlphaTrend/",
+  "publication_id": "o50NYLAZ",
+  "title": "AlphaTrend",
+  "pine_id": "PUB;a6b9fdb570244e3db61b0e74ddbba94f",
+  "published_version": 3,
+  "source_version": "3.0",
+  "script_type": "study",
+  "script_access": "open_no_auth",
+  "downloaded_utc": "2026-11-25T23:53:56.995261+00:00",
+  "source_sha256": "c68d17f23ea609725a3792ccd0407bb9b2bf79f7a1214dbc29ac3881cf619e13",
+  "source_bytes": 3056,
+  "license_note": "Original source and license notices preserved unchanged. Open-source visibility does not waive author licensing or TradingView reuse rules."
+}

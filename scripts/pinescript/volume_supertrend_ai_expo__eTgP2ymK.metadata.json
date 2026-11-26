@@ -1,0 +1,14 @@
+{
+  "publication_url": "https://www.tradingview.com/script/eTgP2ymK-Volume-SuperTrend-AI-Expo/",
+  "publication_id": "eTgP2ymK",
+  "title": "Volume SuperTrend AI (Expo)",
+  "pine_id": "PUB;b96fdd470dac47d1a227d8aae88bdbb4",
+  "published_version": 2,
+  "source_version": "2.0",
+  "script_type": "study",
+  "script_access": "open_no_auth",
+  "downloaded_utc": "2026-11-25T23:53:46.688749+00:00",
+  "source_sha256": "539c15a9ef3c5161e71e8996f768f7570e0f4506b4c77ceba720b7f09124d347",
+  "source_bytes": 14005,
+  "license_note": "Original source and license notices preserved unchanged. Open-source visibility does not waive author licensing or TradingView reuse rules."
+}

@@ -1,0 +1,14 @@
+{
+  "publication_url": "https://www.tradingview.com/script/MhlDpfdS-Volume-Flow-Indicator-LazyBear/",
+  "publication_id": "MhlDpfdS",
+  "title": "Volume Flow Indicator [LazyBear]",
+  "pine_id": "PUB;128",
+  "published_version": -1,
+  "source_version": "-1.0",
+  "script_type": "study",
+  "script_access": "open_no_auth",
+  "downloaded_utc": "2026-11-25T23:54:50.156928+00:00",
+  "source_sha256": "f6d71b3a6f87e0c3a1ab94b8362599529612e3a0daa85a296e0a06e1726995a9",
+  "source_bytes": 1041,
+  "license_note": "Original source and license notices preserved unchanged. Open-source visibility does not waive author licensing or TradingView reuse rules."
+}

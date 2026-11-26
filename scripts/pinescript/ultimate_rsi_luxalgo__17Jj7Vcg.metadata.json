@@ -1,0 +1,14 @@
+{
+  "publication_url": "https://www.tradingview.com/script/17Jj7Vcg-Ultimate-RSI-LuxAlgo/",
+  "publication_id": "17Jj7Vcg",
+  "title": "Ultimate RSI [LuxAlgo]",
+  "pine_id": "PUB;ae9bc503c1604345bb8b6968d92f466c",
+  "published_version": 1,
+  "source_version": "1.0",
+  "script_type": "study",
+  "script_access": "open_no_auth",
+  "downloaded_utc": "2026-11-25T23:53:54.657243+00:00",
+  "source_sha256": "2c43f0613cf4c29f09d027aa67c837a082c7896c33327d52df26a3600625d879",
+  "source_bytes": 3281,
+  "license_note": "Original source and license notices preserved unchanged. Open-source visibility does not waive author licensing or TradingView reuse rules."
+}
