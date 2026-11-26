@@ -20,6 +20,10 @@ n_boot: 5000
 n_timing_draws: 500
 seed: 20261103
 book_slots: 1
+s063_confirmation: none
+s063_confirmation_window: 20
+s063_trailing_pct: 0.0
+s063_position: long_flat
 
 variants:
   ma5_50: {vix_ma_short: 5}
@@ -60,3 +64,65 @@ variants:
   bil_sma200: {symbols: "SPY,BIL", defensive_asset: BIL, price_sma_gate: 200}
   qqq_bil: {symbols: "QQQ,BIL", risk_symbol: QQQ, defensive_asset: BIL}
   strict_bil: {regime_mode: strict, symbols: "SPY,BIL", defensive_asset: BIL}
+  ma3_50: {vix_ma_short: 3}
+  ma7_50: {vix_ma_short: 7}
+  ma15_50: {vix_ma_short: 15}
+  ma25_50: {vix_ma_short: 25}
+  ma40_50: {vix_ma_short: 40}
+  ma5_100: {vix_ma_short: 5, vix_ma_long: 100}
+  ma15_100: {vix_ma_short: 15, vix_ma_long: 100}
+  ma30_100: {vix_ma_short: 30, vix_ma_long: 100}
+  ma40_100: {vix_ma_short: 40, vix_ma_long: 100}
+  ma5_200: {vix_ma_short: 5, vix_ma_long: 200}
+  ma10_200: {vix_ma_short: 10, vix_ma_long: 200}
+  ma15_200: {vix_ma_short: 15, vix_ma_long: 200}
+  ma30_200: {vix_ma_short: 30, vix_ma_long: 200}
+  ma75_200: {vix_ma_short: 75, vix_ma_long: 200}
+  fall1: {vix_fall_window: 1}
+  fall7: {vix_fall_window: 7}
+  fall14: {vix_fall_window: 14}
+  fall30: {vix_fall_window: 30}
+  strict_ma5_50: {regime_mode: strict, vix_ma_short: 5}
+  strict_ma20_100: {regime_mode: strict, vix_ma_long: 100}
+  strict_ma20_200: {regime_mode: strict, vix_ma_long: 200}
+  ma5_50_fall0: {vix_ma_short: 5, vix_fall_window: 0}
+  ma10_100_fall0: {vix_ma_short: 10, vix_ma_long: 100, vix_fall_window: 0}
+  ma20_200_fall0: {vix_ma_long: 200, vix_fall_window: 0}
+  ema50: {s063_confirmation: ema, s063_confirmation_window: 50}
+  ema100: {s063_confirmation: ema, s063_confirmation_window: 100}
+  ema150: {s063_confirmation: ema, s063_confirmation_window: 150}
+  ema200: {s063_confirmation: ema, s063_confirmation_window: 200}
+  volume10: {s063_confirmation: volume, s063_confirmation_window: 10}
+  volume20: {s063_confirmation: volume, s063_confirmation_window: 20}
+  volume50: {s063_confirmation: volume, s063_confirmation_window: 50}
+  vidya10: {s063_confirmation: vidya, s063_confirmation_window: 10}
+  vidya20: {s063_confirmation: vidya, s063_confirmation_window: 20}
+  vidya50: {s063_confirmation: vidya, s063_confirmation_window: 50}
+  vidya100: {s063_confirmation: vidya, s063_confirmation_window: 100}
+  volumatic10: {s063_confirmation: volumatic_trend, s063_confirmation_window: 10}
+  volumatic20: {s063_confirmation: volumatic_trend, s063_confirmation_window: 20}
+  volumatic40: {s063_confirmation: volumatic_trend, s063_confirmation_window: 40}
+  volumatic80: {s063_confirmation: volumatic_trend, s063_confirmation_window: 80}
+  trail3: {s063_trailing_pct: 3}
+  trail5: {s063_trailing_pct: 5}
+  trail8: {s063_trailing_pct: 8}
+  trail10: {s063_trailing_pct: 10}
+  trail12: {s063_trailing_pct: 12}
+  trail15: {s063_trailing_pct: 15}
+  short_flat: {s063_position: short_flat, borrow_bps_annual: 30}
+  short_flat_borrow300: {s063_position: short_flat, borrow_bps_annual: 300}
+  short_flat_borrow1000: {s063_position: short_flat, borrow_bps_annual: 1000}
+  long_short: {s063_position: long_short, borrow_bps_annual: 30}
+  long_short_borrow300: {s063_position: long_short, borrow_bps_annual: 300}
+  long_short_trail5: {s063_position: long_short, s063_trailing_pct: 5, borrow_bps_annual: 30}
+  short_flat_trail5: {s063_position: short_flat, s063_trailing_pct: 5, borrow_bps_annual: 30}
+  ma20_100_vidya: {vix_ma_long: 100, vix_fall_window: 0, s063_confirmation: vidya}
+  ma20_100_ema200: {vix_ma_long: 100, vix_fall_window: 0, s063_confirmation: ema, s063_confirmation_window: 200}
+  ma20_100_trail5: {vix_ma_long: 100, vix_fall_window: 0, s063_trailing_pct: 5}
+  ma20_100_volumatic: {vix_ma_long: 100, vix_fall_window: 0, s063_confirmation: volumatic_trend}
+  ma5_50_ema200: {vix_ma_short: 5, s063_confirmation: ema, s063_confirmation_window: 200}
+  ma10_50_vidya: {vix_ma_short: 10, s063_confirmation: vidya}
+  hmm_size3: {markov_mode: size, markov_model: hmm, markov_blend_form: conf, hmm_states: 3, hmm_refit_every: 63}
+  hmm_size2: {markov_mode: size, markov_model: hmm, markov_blend_form: conf, hmm_states: 2, hmm_refit_every: 63}
+  markov_size: {markov_mode: size, markov_blend_form: conf}
+  bil_ema200: {symbols: "SPY,BIL", defensive_asset: BIL, s063_confirmation: ema, s063_confirmation_window: 200}

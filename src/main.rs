@@ -237,6 +237,27 @@ fn append_trial_record(cfg: &Config, study: &Study<'_>, results: &Path) -> Resul
     });
     if let Some(map) = params.as_object() {
         let mut map = map.clone();
+        if cfg.strategy == deepthrust::family7::S063_NAME {
+            map.insert("s063".into(), serde_json::json!({
+                "vix_file": cfg.vix_file,
+                "vix_ma_short": cfg.vix_ma_short,
+                "vix_ma_long": cfg.vix_ma_long,
+                "vix_fall_window": cfg.vix_fall_window,
+                "regime_mode": cfg.regime_mode,
+                "risk_symbol": cfg.risk_symbol,
+                "defensive_asset": cfg.defensive_asset,
+                "price_sma_gate": cfg.price_sma_gate,
+                "vix_level_exit": cfg.vix_level_exit,
+                "confirmation": cfg.s063_confirmation,
+                "confirmation_window": cfg.s063_confirmation_window,
+                "trailing_pct": cfg.s063_trailing_pct,
+                "position": cfg.s063_position,
+                "markov_mode": cfg.markov_mode,
+                "markov_model": cfg.markov_model,
+                "hmm_states": cfg.hmm_states,
+                "hmm_refit_every": cfg.hmm_refit_every
+            }));
+        }
         map.insert("streak_days".into(), cfg.streak_days.into());
         map.insert("direction".into(), cfg.direction.clone().into());
         map.insert("borrow_bps_annual".into(), cfg.borrow_bps_annual.into());

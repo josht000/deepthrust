@@ -113,6 +113,45 @@ separate chart comparisons. Weighted exposure counts the position held into each
 counting both sides of a rebalance. Trend uses signed net exposure, while invested fraction uses
 gross exposure; this is a close-to-close approximation for next-open trades.
 
+## S063 iteration controls
+
+S063 remains **demoted: control/falsification/overlay only**. Its YAML preserves the
+baseline and contains 100 named variants (38 retained, 62 added), bounded by the
+implementation skill rather than expanding the old grid tenfold. New controls cover
+EMA, volume, price-seeded VIDYA, the ChartPrime Volumatic Trend comparison, existing
+HMM/Markov weight sizing, close-triggered trailing exits, and short/long-short positions.
+They are not full replicas of the TradingView graphical indicators.
+
+`tools\prepare_s063_data.py` creates validated, separate raw/TR/action snapshots and
+records cache discrepancies and blocked assets. `tools\iterate_s063.py` selects on five
+forward DEV blocks, freezes selection before TEST, and writes the workbook, individual
+trade logs/SVGs, standard dashboard, and interactive HTML. `openpyxl`, `PyYAML`, and `scipy` are
+pinned in `requirements-data.txt`; no Rust setup changes are required.
+Dashboard headers toggle ascending/descending sorting; drag their right edges to
+resize columns or right-click for numeric thresholds and text filters.
+Separate baseline/winner paper rows use a $5,000 whole-share account with one
+$1,000 SPY slot and four unused cash slots.
+
+The 2026-11-25 study selected `ma15_200`: DEV/TEST Sharpe **0.973/0.954**, PF
+**5.91/6.28**, drawdown **-13.22%/-6.83%**, and **17/8 contained trades**.
+Summary trade statistics exclude partition-crossing trades; native engine files
+retain entry-period attribution. PF exceeds 2 but
+evidence is insufficient, deflated Sharpe is about 0.47, and TEST underperforms the
+baseline and SMA200 timing. Do not promote it.
+
+Use a fresh output directory:
+
+```powershell
+& 'C:\data\envs\trading_framework\Scripts\python.exe' -B tools\prepare_s063_data.py --output-dir 'C:\data\trading\deepthrust\results\iterated_strats\s063_vix_ma_regime_reproduce'
+& 'C:\data\envs\trading_framework\Scripts\python.exe' -B tools\iterate_s063.py --output-dir 'C:\data\trading\deepthrust\results\iterated_strats\s063_vix_ma_regime_reproduce' --phase dev
+& 'C:\data\envs\trading_framework\Scripts\python.exe' -B tools\iterate_s063.py --output-dir 'C:\data\trading\deepthrust\results\iterated_strats\s063_vix_ma_regime_reproduce' --phase report
+```
+
+Existing completed outputs can be regenerated with `--phase report` without rerunning
+the engine. Reselecting DEV after opening TEST is rejected. EURUSD, USDJPY, and standalone
+silver were blocked by invalid/unavailable feeds; SLV and 19 fixed external asset controls
+were evaluated. Index controls are excluded from tradable portfolio aggregates.
+
 ## Markov regime layer
 
 `src/markov.rs` ports the observable Markov chain from `markov-hedge-fund-method` (Roan/@RohOnChain):
