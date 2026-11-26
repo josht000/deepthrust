@@ -8,22 +8,58 @@ description: Iterate on an existing trading strategy implementation, adjusting p
 Take the users goals and expand on the existing strategy implementation by exploring parameter adjustments, adding new variants, and refining signals to enhance performance while staying within the defined variant budget if one is provided. 
 
 ## General Considerations
-Adding a technical indicator such as HMM, 200 EMA for regime filtering if not already done.
-Add volume indicators for confirmation such as Volumatic Vidya or Volumatic Trend from Tradingview.
-For intraday strats, test different time frames, 1/3/5/15/30 min, 1 hour, 4 hour and daily timeframes.
+Treat indicators, timeframes, shorting, and extra symbols as candidate
+experiments, not mandatory additions. For each, document a hypothesis tied to a
+baseline failure, the expected benefit, and the cost. Test long-only first;
+evaluate shorts separately with borrow and execution assumptions as specified
+in the catalog.
+
+Candidate indicators include HMM or 200 EMA for regime filtering and Volumatic
+Vidya or Volumatic Trend for volume confirmation. For intraday strategies,
+candidate timeframes include 1/3/5/15/30 minutes, 1 hour, 4 hours, and daily.
 Trade mangement: For those strats that are held for a long time, consider trailing stops of various lengths and Adding to winners with a perodic .5R if the trade is going well. Cutting losers quickly.
-Add these: BTC/USD, ETH/USD, SOL, five coins never used for tuning (BNB, XRP, DOGE, ADA, LINK), GLD, silver, EURUSD, USDJPY, NDX, SLV, DOW.
+Candidate symbols include BTC/USD, ETH/USD, SOL, BNB, XRP, DOGE, ADA, LINK,
+GLD, silver, EURUSD, USDJPY, NDX, SLV, and DOW. Keep BNB, XRP, DOGE, ADA,
+and LINK out of tuning when using them as an unseen-symbol evaluation set.
 Report metrics from specific symbols separately as well as in aggregate as a portfolio
 For technical (especially price action) strats with fixed profit targets try trailing stops, support zones, and other varible profit target methods. See [fn detect_sweep](file:///c%3A/data/trading/deepthrust/src/pal/setups.rs#L578)
-Do a K-fold 5x study to balance out the time (length) discrepancy between our current dev and test sets and report average of this study.
-if at all possible test a short biased strategy by flipping the entry and exit signals and combine the long+short returns into one strategy. Since you'll never hold the same asset long and short simulateously this makes sense.
+Use five chronological walk-forward folds within DEV when the available history
+supports them. Fit any model and choose fold-specific parameters using only data
+available before each validation fold. If overlapping trade or label horizons
+can leak across a boundary, purge the overlapping observations and apply an
+embargo appropriate to the strategy's maximum relevant horizon. Record the
+training and validation dates, purge and embargo lengths, and the reason for
+those lengths. If five valid folds cannot be constructed, report the limitation
+and the folds that can be evaluated; do not silently substitute random K-fold.
+Report each fold's metrics, trade count, and the mean and range across folds,
+including how undefined metrics were handled. Use DEV results only to select
+the variant; freeze the selection before evaluating TEST. Never use TEST folds
+or TEST results to choose or refine a variant.
+
+Notional expanding-window manifest for a 2016-01-01 through 2023-12-31 DEV
+partition (dates inclusive, before any purge or embargo):
+
+| Fold | Training dates | Validation dates |
+| --- | --- | --- |
+| 1 | 2016-01-01 to 2018-12-31 | 2019-01-01 to 2019-12-31 |
+| 2 | 2016-01-01 to 2019-12-31 | 2020-01-01 to 2020-12-31 |
+| 3 | 2016-01-01 to 2020-12-31 | 2021-01-01 to 2021-12-31 |
+| 4 | 2016-01-01 to 2021-12-31 | 2022-01-01 to 2022-12-31 |
+| 5 | 2016-01-01 to 2022-12-31 | 2023-01-01 to 2023-12-31 |
+
+Adapt the manifest to the study's actual DEV dates and data coverage, keeping
+every validation period strictly inside DEV. Record the actual dates and
+excluded observations after applying any purge and embargo.
+
+An optional short experiment can examine flipped entry and exit signals and
+combined long-short returns, subject to the catalog's short assumptions.
 
 
 ## Inputs
-- expand on the strategies tested symbols such as BTC/USD, ETH/USD, SOL, five coins never used for tuning (BNB, XRP, DOGE, ADA, LINK), GLD, silver, EURUSD, USDJPY, NDX, SLV, DOW and other single stock symbols.
+- Consider expanding the strategy's tested symbols using the candidates above
+  and other single stocks where the hypothesis and available data justify it.
 - aim for 10x of the original varaints. 
 - Save the trades for each tested symbol of each variant separately, ensuring that the results are organized and easily accessible for analysis inside the original strat's dir C:\data\trading\deepthrust\results\iterated_strats\<strategy_name>\.
-- Include 
 
 ## before you begin - required
 
@@ -36,7 +72,7 @@ if at all possible test a short biased strategy by flipping the entry and exit s
 2. Scan the results for for the metrics and performance indicators relevant to the strategy, such as profit factor, win rate, drawdown, and other key statistics. Try to get a sense for HOW these strategies work under different market conditions and parameter settings and WHEN they fail. 
 3. Before editing, inspect the repository guidance and working-tree state. Use a dedicated git worktree and task branch; do not use `git stash`. Preserve other agents' changes and untracked files. Never delete or overwrite work you did not create.
 4. Do not use git stash or destroy code. 
-5. Begin with a thorough plan first that is shown to the outlining steps for approval. 
+5. Begin with a thorough plan first that is shown to the user outlining steps for approval. 
 6. Consider the tools and we already have implemented and the source code for referene pine scripts in C:\data\trading\deepthrust\scripts\pinescript for reference when iterating on the strategy.
 
 ## Implementation
@@ -44,14 +80,30 @@ if at all possible test a short biased strategy by flipping the entry and exit s
 - `configs/<name>.yaml`: all baseline parameters at top level; optional levers with
   baseline defaults; a `variants:` block of named overlays (dicts of key overrides).
 - Every variant is a trial: `log_trials()` per (strategy, variant, parameter set)
-  into `results/trial_registry.jsonl`; `results/<name>/variants_comparison.csv`
+  into `results/trial_registry.jsonl`; `results/iterated_strats/<name>/variants_comparison.csv`
   tracks them. Select on DEV only; report TEST once.
-- All outputs under `results/<name>/` (never `reports/`)
+- All outputs under `results/iterated_strats/<name>/` (never `reports/`)
 - Python: `C:\data\envs\trading_framework\Scripts\python.exe` (plain `python` may
   be 2.7 on this machine).
 - Attempt to download missing data.
 
 ## Report
+Answer the question: "Can I improve upon the baseline and variants by adding
+additional experts, confirmation, edge, etc. to create alpha in specific
+markets?"
+
+Start with a short **iterate / investigate / funnel** verdict, followed by:
+1. Baseline versus DEV-selected variant, with the required partition metrics for
+   DEV and TEST.
+2. Benchmark-relative returns, drawdown, costs, and turnover, using comparable
+   dates and an appropriate benchmark.
+3. Per-symbol and portfolio results with explicit weights, rebalancing, and
+   cash assumptions.
+4. Evidence limits: trade counts, date ranges, missing data, costs, leakage
+   checks, and whether TEST is fresh.
+5. The experiment count, selection rule, exact reproduction commands, and links
+   to saved outputs.
+
 - Put reports in strat's dir `C:\data\trading\deepthrust\results\iterated_strats\<strategy_name>\`
 - study_variant_summary.xlsx with these columns for BOTH dev and test: 
   study, variant, symbol, timeframe, period, win_pct, mean_ret_pct, pf, sharpe, cagr_pct, max_dd_pct,	fill,	days,	trades,	total_log, trend_beta,	beta,	beta_t,	avg_fraction_invested,	avg_positions,	bias, avg_hold
