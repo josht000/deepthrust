@@ -9,6 +9,7 @@ import shutil
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import quote
 
 import numpy as np
 import pandas as pd
@@ -16,6 +17,7 @@ import yaml
 from scipy.stats import kurtosis, linregress, norm, skew
 
 from prepare_s063_data import normalized
+from generate_html import generate_html
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "s063_vix_ma_regime"
@@ -588,6 +590,7 @@ def publish(output):
             path: hashlib.sha256((ROOT / path).read_bytes()).hexdigest()
             for path in [r"src\family7.rs", r"src\config.rs", r"src\main.rs",
                          r"tools\iterate_s063.py", r"tools\prepare_s063_data.py",
+                         r"tools\generate_html.py", r"tools\dashboard_template.html",
                          r"configs\s063_vix_ma_regime.yaml", "requirements-data.txt"]
         },
     }
@@ -605,7 +608,7 @@ def publish(output):
     pd.DataFrame(dsr).to_csv(output / "deflated_sharpe.csv", index=False)
     baselines = read_csv(results / (prefix(selected) + "baselines.csv"))
     report(output, summary, baseline, winner, selection, manifest, dsr, baselines)
-    write_html(output, summary, plots, selection)
+    write_html(output, summary, selection)
     shutil.copy2(results / (prefix(selected) + "summary.svg"), output / "summary.svg")
     print(f"Published {len(summary)} metric rows; DEV-selected control: {selected}", flush=True)
 
@@ -696,78 +699,109 @@ def report(output, summary, baseline, winner, selection, manifest, dsr, baseline
     (output / "report.md").write_text("\n".join(text), encoding="utf-8")
 
 
-def write_html(output, summary, plots, selection):
+def dashboard_series(output, summary, selection):
+    """Daily-return series and trade marks behind every plottable dashboard row."""
+    charts = list(summary.chart.dropna().unique())
+    scopes = summary.drop_duplicates("chart").set_index("chart").scope
+    daily = {}
+
+    def load(folder):
+        if folder not in daily:
+            frame = read_csv(folder / "daily_returns.csv")
+            frame["date"] = pd.to_datetime(frame["date"])
+            daily[folder] = frame.set_index("date")
+        return daily[folder]
+
+    for chart in charts:
+        load((output / chart).parent)
+    calendar = pd.DatetimeIndex(sorted(set().union(*(frame.index for frame in daily.values()))))
+
+    def encode(values):
+        if not np.isfinite(values.to_numpy(dtype=float)).all():
+            raise ValueError("S063 dashboard source contains non-finite daily returns")
+        # Missing dates in the study's fixed-capital calendar remain cash.
+        return np.rint(values.reindex(calendar).fillna(0).to_numpy(dtype=float) * 1e5).astype(int).tolist()
+
+    bench = {}
+    for name, label in [("SPY", "SPY"), ("QQQ", "QQQ_external")]:
+        folder = output / "variants" / "baseline" / label
+        if (folder / "daily_returns.csv").exists():
+            bench[name] = encode(load(folder).b_day)
+    series = {}
+    for chart in charts:
+        path = Path(chart)
+        folder = (output / chart).parent
+        frame = load(folder)
+        close = path.stem == "trades_close"
+        column = "close_r_day" if close or "next_open_r_day" not in frame else "next_open_r_day"
+        entry = {"log_returns": encode(frame[column])}
+        row = summary.loc[summary.chart == chart].iloc[0]
+        tag = {"fixed external control": " [ext]", "portfolio": " [port]", "paper": " [paper]"}.get(row.scope, "")
+        entry["label"] = row.variant + " · " + row.symbol + (" (close)" if close else "") + tag
+        own = encode(frame.b_day)
+        own_name = next((name for name, values in bench.items() if values == own), None)
+        if own_name is not None:
+            entry["own_benchmark"] = own_name
+        else:
+            entry["own_log_returns"] = own
+        names = ["trades_close.csv"] if close else ["trades_next_open.csv", "trades.csv"]
+        files = [folder / name for name in names] + sorted(folder.glob("*__trades.csv"))
+        source = next((file for file in files if file.exists()), None)
+        if source is not None:
+            entry["trade_document"] = {
+                "name": source.relative_to(output).as_posix(), "text": source.read_text(encoding="utf-8"),
+            }
+        description = folder / "report.md"
+        if not description.exists():
+            primary = summary.loc[(summary.variant == row.variant) & (summary.scope == "primary"), "chart"]
+            if not primary.empty:
+                description = (output / primary.iloc[0]).parent / "report.md"
+        if description.exists():
+            entry["description_document"] = {
+                "name": description.relative_to(output).as_posix(),
+                "text": description.read_text(encoding="utf-8"),
+            }
+        svg = folder / "summary.svg"
+        if not svg.exists():
+            svg = output / chart
+        if svg.exists():
+            entry["svg_url"] = quote(svg.relative_to(output).as_posix(), safe="/")
+        if source is not None and scopes[chart] != "portfolio":
+            trades = read_csv(source)
+            if "fill" in trades:
+                trades = trades.loc[trades.fill == ("close" if close else "next_open")]
+            entries = calendar.searchsorted(pd.to_datetime(trades.entry_date))
+            exits = calendar.searchsorted(pd.to_datetime(trades.exit_date))
+            last = len(calendar) - 1
+            entry["trades"] = [[int(min(e, last)), int(min(x, last)), round(float(r) * 100, 2)]
+                          for e, x, r in zip(entries, exits, trades.ret)]
+        series[chart] = entry
+    default = [
+        summary.loc[(summary.scope == "primary") & (summary.symbol == "SPY") & (summary.fill == "next_open")
+                    & (summary.variant == name), "chart"].iloc[0]
+        for name in dict.fromkeys(["baseline", selection["selected"]])
+    ]
+    return {
+        "dates": [d.strftime("%Y-%m-%d") for d in calendar], "series": series, "benchmarks": bench,
+        "split": str(SPLIT.date()), "selected": default, "return_scale": 1e5,
+    }
+
+
+def write_html(output, summary, selection):
     fields = ["variant", "symbol", "scope", "period", "fill", "trades", "sharpe", "pf", "total_log", "cagr_pct", "max_dd_pct", "win_pct", "trend", "random_pick_universe", "skill", "bias", "skill_pct", "evidence"]
     records = json.loads(summary[fields + ["chart"]].to_json(orient="records", double_precision=15))
-    data = json.dumps({"rows": records, "plots": plots}).replace("<", "\\u003c")
-    page = """<!doctype html><html lang="en"><meta charset="utf-8"><title>S063 iteration controls</title>
-<style>body{background:#0f172a;color:#e2e8f0;font:15px system-ui;margin:24px}a{color:#7dd3fc}select{padding:8px;margin:8px}table{border-collapse:collapse;table-layout:fixed;font-size:12px}th,td{padding:8px;border-bottom:1px solid #334155;text-align:right;overflow-wrap:anywhere}th{position:sticky;top:0;background:#1e293b;z-index:1}img{width:100%;max-width:1100px}section{overflow:auto;max-height:70vh}button{padding:8px}.header-sort{background:none;border:0;color:inherit;cursor:pointer;text-align:right;padding:0 8px 0 0;width:100%;font:inherit}.resize-handle{position:absolute;right:0;top:0;bottom:0;width:8px;cursor:col-resize;touch-action:none}.resize-handle:hover{background:#38bdf8}.resizing{cursor:col-resize;user-select:none}.column-menu{position:fixed;z-index:10;background:#1e293b;border:1px solid #64748b;border-radius:6px;padding:16px;box-shadow:0 8px 24px #0008;max-width:calc(100vw - 40px)}.column-menu h2{margin:0 0 8px;font-size:16px}.column-menu label{display:block}.column-menu input{padding:8px;max-width:180px}.column-menu p{font-size:12px;color:#cbd5e1}</style>
-<h1>S063 VIX MA Cross — control study</h1>
-<p>Status: DEMOTED. DEV-selected control: <strong>SELECTED</strong>. Daily timeframe. Inspected TEST is not a fresh holdout.</p>
-<p><a href="report.md">Study report</a> · <a href="study_variant_summary.xlsx">Workbook</a> · <a href="summary.svg" title="Native entry-period trade statistics include boundary-crossing trades">Native SVG dashboard</a> · <a href="blocked_assets.csv">Blocked assets</a></p>
-<label>Variant<select id="variant"></select></label><label>Symbol<select id="symbol"></select></label><label>Scope<select id="scope"><option>all</option><option>primary</option><option>fixed external control</option><option>portfolio</option><option>paper</option></select></label><label>Period<select id="period"><option>all</option><option>dev</option><option>test</option></select></label>
-<p>Table shows full-period statistics. Five DEV-fold averages are in the workbook. Portfolio trade statistics pool leg trades. Click headers to sort, drag their right edges to resize, or right-click for column filters.</p>
-<p id="table-status" role="status" aria-live="polite"></p><button id="clear-filters" disabled>Clear column filters</button>
-<img id="plot" alt="Strategy and SPY cumulative log returns with trade markers"><section><table id="metrics"><colgroup id="columns"></colgroup><thead id="head"></thead><tbody id="body"></tbody></table></section>
-<div id="column-menu" class="column-menu" role="dialog" aria-labelledby="filter-title" hidden><form id="filter-form">
-<h2 id="filter-title"></h2><label>Condition<select id="filter-op"></select></label>
-<label>Value<input id="filter-value" required step="any"></label>
-<p id="filter-help"></p><button type="submit">Apply filter</button><button id="remove-filter" type="button">Remove filter</button><button id="close-menu" type="button">Cancel</button>
-</form></div>
-<script>const data=DATA;const fields=FIELDS;
-const v=document.querySelector('#variant'),s=document.querySelector('#symbol'),p=document.querySelector('#period'),scope=document.querySelector('#scope');
-function options(el,values){el.replaceChildren(...values.map(value=>{const o=document.createElement('option');o.value=o.textContent=value;return o;}));}
-options(v,['all',...new Set(data.rows.map(r=>r.variant))]);options(s,['all',...new Set(data.rows.map(r=>r.symbol))]);
-const numeric=new Set(fields.filter(f=>data.rows.some(r=>typeof r[f]==='number')));
-const filters=new Map(),headers=new Map(),widths=fields.map(f=>({variant:200,symbol:160,scope:230,evidence:300}[f]||130));
-let sortField=null,sortDirection=1,menuField=null,menuOpener=null;
-const menu=document.querySelector('#column-menu'),input=document.querySelector('#filter-value'),operator=document.querySelector('#filter-op');
-const numericOps=[['gt','Greater than'],['gte','Greater than or equal to'],['lt','Less than'],['lte','Less than or equal to'],['eq','Equal to'],['ne','Not equal to']];
-const textOps=[['contains','Contains'],['eq','Equal to'],['ne','Not equal to']];
-function closeMenu(restore=false){menu.hidden=true;if(restore&&menuOpener)menuOpener.focus();}
-function openMenu(field,event,opener){
-event.preventDefault();menuField=field;menuOpener=opener;document.querySelector('#filter-title').textContent='Filter: '+field;
-const choices=numeric.has(field)?numericOps:textOps;operator.replaceChildren(...choices.map(([value,label])=>{const o=document.createElement('option');o.value=value;o.textContent=label;return o;}));
-input.type=numeric.has(field)?'number':'text';input.setCustomValidity('');const active=filters.get(field);operator.value=active?active.op:choices[0][0];input.value=active?active.value:'';
-document.querySelector('#filter-help').textContent=numeric.has(field)?'Enter a numeric threshold. Missing values are excluded.':'Text comparisons are case-insensitive.';
-menu.hidden=false;menu.style.left='0px';menu.style.top='0px';const box=menu.getBoundingClientRect();
-menu.style.left=Math.max(8,Math.min(event.clientX,document.documentElement.clientWidth-box.width-8))+'px';
-menu.style.top=Math.max(8,Math.min(event.clientY,document.documentElement.clientHeight-box.height-8))+'px';input.focus();}
-function matches(row){for(const [field,filter] of filters){
-let value=row[field],target=filter.value;if(numeric.has(field)){if(typeof value!=='number'||!Number.isFinite(value))return false;}
-else{value=String(value??'').toLowerCase();target=String(target).toLowerCase();}
-const passes={gt:()=>value>target,gte:()=>value>=target,lt:()=>value<target,lte:()=>value<=target,eq:()=>value===target,ne:()=>value!==target,contains:()=>value.includes(target)}[filter.op];
-if(!passes())return false;}return true;}
-function resizeTable(){document.querySelector('#metrics').style.width=widths.reduce((a,b)=>a+b,0)+'px';}
-const tr=document.createElement('tr');fields.forEach((field,index)=>{
-const col=document.createElement('col');col.style.width=widths[index]+'px';document.querySelector('#columns').append(col);
-const th=document.createElement('th');th.scope='col';th.setAttribute('aria-sort','none');const button=document.createElement('button');button.className='header-sort';button.type='button';button.textContent=field;
-button.title='Click to sort; right-click to filter';button.onclick=()=>{closeMenu();sortDirection=sortField===field?-sortDirection:1;sortField=field;draw();};
-th.oncontextmenu=event=>openMenu(field,event,button);th.append(button);headers.set(field,{th,button});
-const handle=document.createElement('span');handle.className='resize-handle';handle.title='Drag to resize '+field;handle.setAttribute('aria-hidden','true');
-let drag=null;handle.onpointerdown=event=>{if(event.button!==0)return;event.preventDefault();event.stopPropagation();drag={x:event.clientX,width:th.getBoundingClientRect().width};handle.setPointerCapture(event.pointerId);document.body.classList.add('resizing');};
-handle.onpointermove=event=>{if(!drag)return;widths[index]=Math.max(60,drag.width+event.clientX-drag.x);col.style.width=widths[index]+'px';resizeTable();};
-handle.onpointerup=handle.onpointercancel=()=>{drag=null;document.body.classList.remove('resizing');};handle.onclick=event=>event.stopPropagation();th.append(handle);tr.append(th);
-});document.querySelector('#head').append(tr);resizeTable();
-document.querySelector('#filter-form').onsubmit=event=>{event.preventDefault();if(!input.reportValidity())return;
-const value=numeric.has(menuField)?Number(input.value):input.value;if(numeric.has(menuField)&&!Number.isFinite(value)){input.setCustomValidity('Enter a finite number.');input.reportValidity();return;}
-filters.set(menuField,{op:operator.value,value});closeMenu(true);draw();};
-input.oninput=()=>input.setCustomValidity('');
-document.querySelector('#remove-filter').onclick=()=>{filters.delete(menuField);closeMenu(true);draw();};
-document.querySelector('#close-menu').onclick=()=>closeMenu(true);
-document.querySelector('#clear-filters').onclick=()=>{filters.clear();closeMenu();draw();};
-document.addEventListener('pointerdown',event=>{if(!menu.hidden&&!menu.contains(event.target))closeMenu();});
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!menu.hidden)closeMenu(true);});
-function draw(){const rows=data.rows.filter(r=>(v.value==='all'||r.variant===v.value)&&(s.value==='all'||r.symbol===s.value)&&(p.value==='all'||r.period===p.value)&&(scope.value==='all'||r.scope===scope.value));
-const visible=rows.filter(matches);if(sortField)visible.sort((a,b)=>{const x=a[sortField],y=b[sortField];if(x==null)return y==null?0:1;if(y==null)return -1;return sortDirection*(numeric.has(sortField)?x-y:String(x).localeCompare(String(y),undefined,{numeric:true,sensitivity:'base'}));});
-for(const [field,{th,button}] of headers){th.setAttribute('aria-sort',sortField===field?(sortDirection===1?'ascending':'descending'):'none');button.textContent=field+(sortField===field?(sortDirection===1?' \\u2191':' \\u2193'):'')+(filters.has(field)?' [filtered]':'');}
-const body=document.querySelector('#body');body.replaceChildren();for(const r of visible){const tr=document.createElement('tr');for(const f of fields){const td=document.createElement('td');td.textContent=typeof r[f]==='number'?r[f].toFixed(4):(r[f]??'n/a');tr.append(td);}body.append(tr);}
-document.querySelector('#table-status').textContent=visible.length+' / '+data.rows.length+' rows'+(filters.size?'. Filters: '+[...filters].map(([f,x])=>f+' '+x.op+' '+x.value).join('; '):'')+(sortField?'. Sort: '+sortField+' '+(sortDirection===1?'ascending':'descending'):'');
-document.querySelector('#clear-filters').disabled=!filters.size;
-const row=visible[0];const image=document.querySelector('#plot');const src=row?row.chart:null;image.hidden=!src;if(src)image.src=src;}
-v.onchange=s.onchange=p.onchange=scope.onchange=draw;draw();</script></html>"""
-    page = page.replace("SELECTED", html.escape(selection["selected"])).replace("DATA", data).replace("FIELDS", json.dumps(fields))
-    (output / "dashboard.html").write_text(page, encoding="utf-8")
+    for row in records:
+        row["series_id"] = row.pop("chart")
+    generate_html(output / "dashboard.html", {
+        "title": "S063 VIX MA Cross — control study",
+        "status": "DEMOTED",
+        "subtitle": f"DEV-selected control: {selection['selected']} · Daily timeframe · inspected TEST is not a fresh holdout",
+        "links": {
+            "Study report": "report.md", "Workbook": "study_variant_summary.xlsx",
+            "Native SVG (entry-period trade statistics)": "summary.svg", "Blocked assets": "blocked_assets.csv",
+        },
+        "rows": records, "fields": fields, **dashboard_series(output, summary, selection),
+    })
 
 
 def main():

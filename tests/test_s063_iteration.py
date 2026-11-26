@@ -134,6 +134,68 @@ class S063IterationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "reselection"):
                 study.dev_study(output)
 
+    def test_dashboard_adapter_keeps_fills_scopes_and_scaled_daily_returns(self):
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder)
+            rows = []
+            for label, scope in [("SPY_external", "fixed external control"), ("SPY", "primary")]:
+                directory = output / "variants" / "baseline" / label
+                directory.mkdir(parents=True)
+                pd.DataFrame({
+                    "date": ["2023-12-29", "2024-01-02"], "b_day": [0.01123456789, -0.02],
+                    "next_open_r_day": [0.00123456789, 0.02], "close_r_day": [-0.01, 0.03],
+                }).to_csv(directory / "daily_returns.csv", index=False)
+                (directory / "report.md").write_text(f"Description for {label}", encoding="utf-8")
+                (directory / "summary.svg").write_text("<svg/>", encoding="utf-8")
+                for fill in ("next_open", "close"):
+                    pd.DataFrame({
+                        "entry_date": ["2023-12-29"], "exit_date": ["2024-01-02"],
+                        "ret": [0.02], "fill": [fill],
+                    }).to_csv(directory / f"trades_{fill}.csv", index=False)
+                for fill, chart in [("next_open", "trades.svg"), ("close", "trades_close.svg")]:
+                    rows.append({
+                        "variant": "baseline", "symbol": "SPY", "scope": scope, "fill": fill,
+                        "chart": str((directory / chart).relative_to(output)).replace("\\", "/"),
+                    })
+            summary = pd.DataFrame(rows)
+            data = study.dashboard_series(output, summary, {"selected": "baseline"})
+        self.assertEqual(data["selected"], ["variants/baseline/SPY/trades.svg"])
+        self.assertEqual(data["benchmarks"]["SPY"], [1123, -2000])
+        primary = data["series"]["variants/baseline/SPY/trades.svg"]
+        self.assertEqual(primary["log_returns"], [123, 2000])
+        self.assertEqual(data["return_scale"], 1e5)
+        self.assertEqual(primary["own_benchmark"], "SPY")
+        self.assertEqual(data["series"]["variants/baseline/SPY/trades_close.svg"]["log_returns"], [-1000, 3000])
+        self.assertIn("next_open", primary["trade_document"]["text"])
+        self.assertIn("trades_close.csv", data["series"]["variants/baseline/SPY/trades_close.svg"]["trade_document"]["name"])
+        self.assertEqual(primary["description_document"]["text"], "Description for SPY")
+        self.assertEqual(primary["svg_url"], "variants/baseline/SPY/summary.svg")
+        self.assertIn("[ext]", data["series"]["variants/baseline/SPY_external/trades.svg"]["label"])
+
+    def test_dashboard_paper_and_portfolio_use_own_trades_and_primary_description(self):
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder)
+            rows = []
+            for label, scope in [("SPY", "primary"), ("SPY_PAPER", "paper"), ("PORTFOLIO_EXTERNAL", "portfolio")]:
+                directory = output / "variants" / "baseline" / label
+                directory.mkdir(parents=True)
+                pd.DataFrame({"date": ["2023-12-29", "2024-01-02"], "b_day": [0, 0],
+                              "next_open_r_day": [0, 0]}).to_csv(directory / "daily_returns.csv", index=False)
+                (directory / "trades.svg").write_text("<svg/>", encoding="utf-8")
+                rows.append({"variant": "baseline", "symbol": label, "scope": scope, "fill": "next_open",
+                             "chart": f"variants/baseline/{label}/trades.svg"})
+            (output / "variants" / "baseline" / "SPY" / "report.md").write_text("primary description", encoding="utf-8")
+            for label, filename in [("SPY_PAPER", "SPY__trades.csv"), ("PORTFOLIO_EXTERNAL", "trades.csv")]:
+                (output / "variants" / "baseline" / label / filename).write_text(
+                    "entry_date,exit_date,ret,fill\n2023-12-29,2024-01-02,0.1,next_open\n", encoding="utf-8")
+            data = study.dashboard_series(output, pd.DataFrame(rows), {"selected": "baseline"})
+        for label, filename in [("SPY_PAPER", "SPY__trades.csv"), ("PORTFOLIO_EXTERNAL", "trades.csv")]:
+            series = data["series"][f"variants/baseline/{label}/trades.svg"]
+            self.assertTrue(series["trade_document"]["name"].endswith(filename))
+            self.assertEqual(series["description_document"]["text"], "primary description")
+            self.assertEqual(series["description_document"]["name"], "variants/baseline/SPY/report.md")
+            self.assertEqual(series["svg_url"], f"variants/baseline/{label}/trades.svg")
+
 
 if __name__ == "__main__":
     unittest.main()
