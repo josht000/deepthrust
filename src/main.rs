@@ -1,5 +1,12 @@
-//! Study runner: `deepthrust --strategy <name> [--variant NAME[,NAME2]] ...`
+//! Study runner: `deepthrust --strategy <name> [--variant NAME[,NAME2] | --variants all] ...`
 //! (CLI mirrors trading_framework's run.py).
+//!
+//! The CLI resolves the requested stages and runs each configured variant,
+//! automatically including the baseline when named variants are requested.
+//! Each run loads its configuration, checks inputs, and delegates the study
+//! stages to `Study`. Partition results update the trial registry and variant
+//! comparison; chart runs produce a combined symbol overview and interactive
+//! dashboard. Outputs and input manifests are written under `results/`.
 #![recursion_limit = "256"]
 
 use clap::Parser;
@@ -9,7 +16,7 @@ use std::process::ExitCode;
 use deepthrust::config::{self, Cli, Config};
 use deepthrust::study::{self, Flags, Study, NAME};
 use deepthrust::symbols_overview::Overview;
-use deepthrust::{data, timing};
+use deepthrust::{data, interactive_dashboard, timing};
 use std::fs::OpenOptions;
 use std::io::Write;
 
@@ -38,8 +45,11 @@ struct Args {
     #[arg(long)]
     check_data: bool,
     /// comma-separated names from the strategy config's variants: block (default: baseline)
-    #[arg(long)]
+    #[arg(long, conflicts_with = "variants")]
     variant: Option<String>,
+    /// run all overlays from the strategy config, plus the baseline
+    #[arg(long, value_parser = ["all"])]
+    variants: Option<String>,
     /// folder containing daily-bar files (overrides every configured source directory)
     #[arg(long)]
     data_dir: Option<String>,
@@ -48,6 +58,7 @@ struct Args {
     symbols: Option<String>,
 }
 
+// Validate configured input paths and record a manifest, including in check-only runs.
 fn check_inputs(cfg: &Config, results: &Path) -> Result<String, String> {
     let _g = timing::stage("input check");
     let sources = cfg.source_list();
@@ -155,6 +166,7 @@ fn update_comparison_row(existing: &str, variant: &str, fill: &str, row: &str) -
     output
 }
 
+// Record partition metrics per fill and refresh the strategy's comparison table.
 fn append_trial_record(cfg: &Config, study: &Study<'_>, results: &Path) -> Result<(), String> {
     let strategy_dir = results.join(&cfg.strategy);
     std::fs::create_dir_all(&strategy_dir)
@@ -371,6 +383,28 @@ fn append_trial_record(cfg: &Config, study: &Study<'_>, results: &Path) -> Resul
     Ok(())
 }
 
+fn requested_variants(args: &Args) -> Result<Vec<Option<String>>, String> {
+    if args.variants.is_some() {
+        let mut variants = vec![Some("baseline".to_string())];
+        variants.extend(
+            config::variant_names(&args.strategy, args.config.as_deref())?
+                .into_iter()
+                .map(Some),
+        );
+        Ok(variants)
+    } else {
+        let mut variants = config::split_csv(args.variant.as_deref().unwrap_or(""));
+        if !variants.is_empty() && !variants.iter().any(|name| name == "baseline") {
+            variants.insert(0, "baseline".into());
+        }
+        if variants.is_empty() {
+            Ok(vec![None])
+        } else {
+            Ok(variants.into_iter().map(Some).collect())
+        }
+    }
+}
+
 fn run(args: Args) -> Result<(), String> {
     if !study::supports_strategy(&args.strategy) {
         return Err(format!(
@@ -396,18 +430,11 @@ fn run(args: Args) -> Result<(), String> {
         data_dir: args.data_dir.clone(),
         symbols: args.symbols.clone(),
     };
-    let variants: Vec<Option<String>> = {
-        let mut v = config::split_csv(args.variant.as_deref().unwrap_or(""));
-        if args.variant.is_some() && !v.is_empty() && !v.iter().any(|name| name == "baseline") {
-            v.insert(0, "baseline".into());
-        }
-        if v.is_empty() {
-            vec![None]
-        } else {
-            v.into_iter().map(Some).collect()
-        }
-    };
+    // Named overlays are separate runs; include the baseline for comparison.
+    let variants = requested_variants(&args)?;
+    // Resolve each variant independently, then execute its requested study stages.
     let mut symbol_overview: Option<Overview> = None;
+    let mut interactive_variants = Vec::new();
     for variant in variants {
         let cfg = config::load_config(
             &args.strategy,
@@ -428,10 +455,12 @@ fn run(args: Args) -> Result<(), String> {
                 .run_stage(name)
                 .map_err(|e| format!("study stage {name:?} failed: {e}"))?;
         }
+        // Partition results feed the trial registry; charts feed the cross-variant overview.
         if stages.contains(&"partition") {
             append_trial_record(&cfg, &study, &results)?;
         }
         if stages.contains(&"charts") {
+            interactive_variants.push(study.interactive_variant()?);
             let next = study.symbol_overview()?;
             if let Some(all) = &mut symbol_overview {
                 if all.dates != next.dates || all.split_row != next.split_row {
@@ -443,13 +472,19 @@ fn run(args: Args) -> Result<(), String> {
             }
         }
     }
+    // Publish the combined overview after all variant calendars have been checked.
     if let Some(overview) = symbol_overview {
         let out = results.join(&args.strategy);
         std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
         let svg = out.join("symbols_overview.svg");
         let csv = out.join("symbols_summary.csv");
         overview.write(&svg, &csv)?;
+        interactive_dashboard::write(&out, &args.strategy, &interactive_variants)?;
         println!("symbol overview: {}", svg.display());
+        println!(
+            "interactive dashboard: {}",
+            out.join("dashboard.html").display()
+        );
     }
     if !args.check_data {
         timing::finish(args.profile, &results.join(&args.strategy))?;
@@ -469,7 +504,50 @@ fn main() -> ExitCode {
 
 #[cfg(test)]
 mod tests {
-    use super::update_comparison_row;
+    use super::{requested_variants, update_comparison_row, Args};
+    use clap::Parser;
+
+    #[test]
+    fn all_variants_expands_s021_config_with_baseline_first() {
+        let config_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("configs")
+            .join("s021_index_overnight.yaml");
+        let args = Args::try_parse_from([
+            "deepthrust",
+            "--strategy",
+            "s021_index_overnight",
+            "--config",
+            config_path.to_str().unwrap(),
+            "--variants",
+            "all",
+        ])
+        .unwrap();
+        let variants = requested_variants(&args).unwrap();
+        let yaml: serde_yaml::Value =
+            serde_yaml::from_str(&std::fs::read_to_string(config_path).unwrap()).unwrap();
+        let configured = yaml["variants"].as_mapping().unwrap();
+        assert_eq!(variants.len(), configured.len() + 1);
+        assert_eq!(variants[0].as_deref(), Some("baseline"));
+        for key in configured.keys() {
+            assert!(variants.iter().any(|name| name.as_deref() == key.as_str()));
+        }
+    }
+
+    #[test]
+    fn singular_all_remains_a_named_variant_and_flags_conflict() {
+        let args = Args::try_parse_from(["deepthrust", "--variant", "all"]).unwrap();
+        assert_eq!(
+            requested_variants(&args).unwrap(),
+            vec![Some("baseline".into()), Some("all".into())]
+        );
+        assert!(
+            Args::try_parse_from(["deepthrust", "--variant", "sma50", "--variants", "all"])
+                .is_err()
+        );
+        assert!(Args::try_parse_from(["deepthrust", "--variants", "sma50"]).is_err());
+        let baseline = Args::try_parse_from(["deepthrust"]).unwrap();
+        assert_eq!(requested_variants(&baseline).unwrap(), vec![None]);
+    }
 
     #[test]
     fn comparison_refreshes_the_matching_variant_and_removes_duplicates() {

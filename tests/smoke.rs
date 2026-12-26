@@ -39,6 +39,108 @@ fn synthetic(seed: f64, n: usize) -> Bars {
 }
 
 #[test]
+fn cli_all_variants_writes_interactive_dashboard_for_each_symbol() {
+    let dir = std::env::temp_dir().join(format!(
+        "deepthrust_dashboard_smoke_{}",
+        std::process::id()
+    ));
+    std::fs::create_dir(&dir).unwrap();
+    let data = dir.join("cache");
+    for (symbol, seed) in [("SPY", 0.0), ("QQQ", 1.0), ("IWM", 2.0)] {
+        write_parquet(&data.join(format!("{symbol}.parquet")), &synthetic(seed, 450));
+    }
+    let config = dir.join("s021.yaml");
+    std::fs::write(
+        &config,
+        format!(
+            "data_dir: '{}'\ndata_suffix: .parquet\nsymbols: SPY\nbenchmark: SPY\n\
+             start_date: '2015-01-01'\npartition_split_date: '2015-09-01'\n\
+             fills: close_to_open\nn_draws: 2\nn_boot: 4\nn_timing_draws: 2\n\
+             variants:\n  qqq: {{symbols: QQQ, benchmark: QQQ}}\n  iwm: {{symbols: IWM, benchmark: IWM}}\n",
+            data.display()
+        ),
+    )
+    .unwrap();
+    let run = |extra: &[&str]| {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_deepthrust"))
+            .current_dir(&dir)
+            .args(["--strategy", "s021_index_overnight", "--config"])
+            .arg(&config)
+            .args(extra)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "stdout:\n{}\nstderr:\n{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+    };
+    let out = dir.join("results").join("s021_index_overnight");
+    run(&["--variants", "all", "--check-data"]);
+    assert!(!out.join("dashboard.html").exists());
+    run(&["--variants", "all"]);
+    let html = std::fs::read_to_string(out.join("dashboard.html")).unwrap();
+    let payload = html
+        .split_once(r#"<script id="dashboard-data" type="application/json">"#)
+        .unwrap()
+        .1
+        .split_once("</script>")
+        .unwrap()
+        .0;
+    let data: serde_json::Value = serde_json::from_str(payload).unwrap();
+    assert_eq!(data["series"].as_object().unwrap().len(), 3);
+    let rows = data["rows"].as_array().unwrap();
+    assert_eq!(rows.len(), 6);
+    for symbol in ["SPY", "QQQ", "IWM"] {
+        assert!(rows.iter().any(|row| row["symbol"] == symbol));
+    }
+    let mut daily = csv::Reader::from_path(out.join("daily_returns.csv")).unwrap();
+    let mut totals = [0.0, 0.0];
+    for record in daily.records() {
+        let record = record.unwrap();
+        let day = &record[0];
+        let value: f64 = record[2].parse().unwrap();
+        let index = data["dates"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .position(|date| date == day)
+            .unwrap();
+        let plotted = data["series"]["series-0"]["log_returns"][index]
+            .as_f64()
+            .unwrap();
+        assert!((plotted - value.ln_1p()).abs() < 1e-12);
+        totals[usize::from(day >= "2015-09-01")] += plotted;
+    }
+    for (period, total) in ["dev", "test"].into_iter().zip(totals) {
+        let row = rows
+            .iter()
+            .find(|row| row["variant"] == "baseline" && row["period"] == period)
+            .unwrap();
+        assert!((row["total_log"].as_f64().unwrap() - total).abs() < 1e-9);
+    }
+    let svg = std::fs::read_to_string(out.join("symbols_overview.svg")).unwrap();
+    for symbol in ["SPY", "QQQ", "IWM"] {
+        assert!(svg.contains(symbol), "{symbol} missing from overview");
+    }
+    run(&[]);
+    let html = std::fs::read_to_string(out.join("dashboard.html")).unwrap();
+    let payload = html
+        .split_once(r#"<script id="dashboard-data" type="application/json">"#)
+        .unwrap()
+        .1
+        .split_once("</script>")
+        .unwrap()
+        .0;
+    let baseline: serde_json::Value = serde_json::from_str(payload).unwrap();
+    assert_eq!(baseline["series"].as_object().unwrap().len(), 1);
+    assert_eq!(baseline["rows"].as_array().unwrap().len(), 2);
+    assert_eq!(baseline["rows"][0]["variant"], "baseline");
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn s001_pipeline_runs_end_to_end() {
     let dir = std::env::temp_dir().join(format!("deepthrust_smoke_{}", std::process::id()));
     let data = dir.join("cache");

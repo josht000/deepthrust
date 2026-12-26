@@ -35,6 +35,8 @@ class Dashboard(TypedDict):
     fields: NotRequired[list[str]]
     filters: NotRequired[list[str]]
     benchmarks: NotRequired[dict[str, list[float]]]
+    default_benchmark: NotRequired[str]
+    ranking_period: NotRequired[str]
     selected: NotRequired[list[str]]
     split: NotRequired[str | None]
     partition_labels: NotRequired[list[str]]
@@ -118,6 +120,15 @@ def generate_html(output: Path, dashboard: Dashboard) -> Path:
         raise ValueError("benchmarks must map names to aligned return arrays")
     for name, values in data["benchmarks"].items():
         _returns(values, count, f"Benchmark {name}")
+    if "default_benchmark" in data and (
+        not isinstance(data["default_benchmark"], str)
+        or data["default_benchmark"] not in data["benchmarks"]
+    ):
+        raise ValueError("default_benchmark must name an existing benchmark")
+    if "ranking_period" in data and (
+        not isinstance(data["ranking_period"], str) or not data["ranking_period"].strip()
+    ):
+        raise ValueError("ranking_period must be a non-empty string")
     for key, series in data["series"].items():
         if "own_benchmark" in series and series["own_benchmark"] not in data["benchmarks"]:
             raise ValueError(f"{key}: own_benchmark must refer to an existing benchmark")

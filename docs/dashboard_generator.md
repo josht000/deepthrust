@@ -1,9 +1,20 @@
 # Shared performance dashboard
 
-DeepThrust's `tools/generate_html.py` renders offline HTML dashboards for any
-study. Study adapters load their own CSVs and build the payload; the renderer
-does not know strategy names, directory layouts, execution fills or APIs.
-Its shared UI lives in `tools/dashboard_template.html`.
+The Rust runner writes `results/<strategy>/dashboard.html` when the `charts`
+stage runs. It embeds the shared offline UI in `tools/dashboard_template.html`;
+normal Rust runs do not require Python. Select variants using the table
+checkboxes, and right-click a row to view its trade file, report or SVG.
+
+Single-symbol rows show their symbol, trade marks and asset buy-and-hold.
+Multi-symbol rows show the portfolio's account returns and metrics, not
+individual-symbol returns or trade marks. The configured benchmark is shown
+separately. Returns before each variant's evaluation start are zero in the
+chart. Variants must share a calendar, partition split and annualization.
+Use DEV for selection; displaying TEST does not make it a fresh holdout.
+
+`tools/generate_html.py` also renders this UI from a study-neutral JSON payload.
+Study adapters load their own CSVs and build the payload; the renderer does not
+know strategy names, directory layouts, execution fills or APIs.
 
 ## Python API
 
@@ -67,8 +78,12 @@ Keep inputs, HTML, exports and all other study outputs in `results/<study>/`.
   excluding `series_id`. `filters`: dropdown fields; default is any present
   `variant`, `symbol`, `scope`, `period`, `fill`. Custom names are supported.
 - `benchmarks`: any named, aligned log-return arrays, e.g. SPY, QQQ, BTC or DAX.
-  The first benchmark is enabled initially; every benchmark has its own toggle.
+  The first benchmark is enabled initially unless `default_benchmark` names
+  another one; every benchmark has its own toggle.
 - `selected`: initial series IDs, default none; at most 40 are displayed.
+- `ranking_period`: optionally restricts the Top 5 Sharpe button to rows in
+  that period. Rust and S063 dashboards use DEV; selecting curves does not
+  change a study's frozen selection.
 - `split`: optional ISO partition boundary; `partition_labels` defaults to
   `["DEV", "TEST"]`. Partition controls disappear when no interior split exists.
 - `periods_per_year`: positive integer, default 252. Sets Sharpe annualization
@@ -83,6 +98,8 @@ Keep inputs, HTML, exports and all other study outputs in `results/<study>/`.
 
 The chart supports checkbox overlays, crosshair feedback, zoom/pan, benchmarks,
 log-return/return-percent/window-drawdown views, trade marks and PNG export.
+Selected variants use distinct colors; benchmarks use muted solid lines.
+Same-color asset buy-and-hold comparisons and temporary previews use dashed lines.
 Window statistics use rebased cumulative daily returns; Sharpe uses sample
 standard deviation with no additional risk-free subtraction. The table retains
 the adapter's original statistics, sorting, resizing and column filters.

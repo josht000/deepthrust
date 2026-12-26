@@ -67,6 +67,8 @@ class GenerateHtmlTests(unittest.TestCase):
             ("duplicate dates", lambda d: d.update(dates=["2025-01-02"] * 3)),
             ("trade indices", lambda d: d["series"]["fast"].update(trades=[[0, 4, None]])),
             ("invalid link", lambda d: d.update(links={"Run": "javascript:alert(1)"})),
+            ("unknown default benchmark", lambda d: d.update(default_benchmark="missing")),
+            ("invalid ranking period", lambda d: d.update(ranking_period="")),
             ("annualization", lambda d: d.update(periods_per_year=0)),
         ]
         for name, mutate in cases:
@@ -94,6 +96,8 @@ class GenerateHtmlTests(unittest.TestCase):
 
     def test_compact_adapter_can_reuse_benchmark_without_assuming_its_name(self):
         data = self.sample()
+        data["default_benchmark"] = "DAX"
+        data["ranking_period"] = "dev"
         data["return_scale"] = 100000
         data["series"]["fast"]["log_returns"] = [1000, -2000, 3000]
         data["benchmarks"]["DAX"] = [2000, -1000, 1000]
@@ -102,6 +106,8 @@ class GenerateHtmlTests(unittest.TestCase):
             rendered, _ = self.payload(generate_html(Path(folder) / "dashboard.html", data))
         self.assertEqual(rendered["series"]["fast"]["own_benchmark"], "DAX")
         self.assertEqual(rendered["return_scale"], 100000)
+        self.assertEqual(rendered["default_benchmark"], "DAX")
+        self.assertEqual(rendered["ranking_period"], "dev")
         data["series"]["fast"]["own_benchmark"] = "missing"
         with tempfile.TemporaryDirectory() as folder:
             with self.assertRaisesRegex(ValueError, "own_benchmark"):

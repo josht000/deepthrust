@@ -8,6 +8,7 @@ use crate::config::Config;
 use crate::dashboard::{self, ChartInput, FillIn, TradeIn};
 use crate::data::{self, Panel};
 use crate::engine::{self, SwingParams, Trade};
+use crate::interactive_dashboard;
 use crate::partition::{self, Book, FillResult, Masks, Row};
 use crate::report::{fnum, section, table};
 use crate::signals::{self, Signals};
@@ -4744,6 +4745,73 @@ impl<'a> Study<'a> {
             .map(|(_, r, _)| r.clone())
     }
 
+    pub fn interactive_variant(&self) -> Result<interactive_dashboard::Variant, String> {
+        let state = self.state();
+        let evaluation = self
+            .evaluation
+            .as_ref()
+            .ok_or("interactive dashboard needs the partition stage")?;
+        let mut fills = Vec::with_capacity(evaluation.fills.len());
+        for (name, result) in &evaluation.fills {
+            let trades = state
+                .trades
+                .iter()
+                .find(|(fill, _)| fill == name)
+                .ok_or_else(|| format!("no trades for dashboard fill {name}"))?;
+            fills.push(interactive_dashboard::Fill {
+                name: name.clone(),
+                returns: result.r_day.clone(),
+                rows: result
+                    .by_period
+                    .iter()
+                    .map(|(period, row, _)| (period.clone(), row.clone()))
+                    .collect(),
+                trades: if state.panel.symbols.len() == 1 {
+                    trades
+                        .1
+                        .iter()
+                        .map(|trade| {
+                            (
+                                trade.entry_idx,
+                                trade.exit_idx,
+                                trade.ret.is_finite().then_some(trade.ret * 100.0),
+                            )
+                        })
+                        .collect()
+                } else {
+                    Vec::new()
+                },
+            });
+        }
+        let own_returns = if state.panel.symbols.len() == 1 {
+            let close = &state.close_ff[0];
+            let mut returns = vec![0.0; close.len()];
+            for index in 1..close.len() {
+                if close[index - 1].is_finite()
+                    && close[index - 1] > 0.0
+                    && close[index].is_finite()
+                {
+                    returns[index] = close[index] / close[index - 1] - 1.0;
+                }
+            }
+            Some(returns)
+        } else {
+            None
+        };
+        Ok(interactive_dashboard::Variant {
+            name: self.cfg.variant.clone(),
+            prefix: self.cfg.prefix(),
+            symbols: state.panel.symbols.clone(),
+            dates: state.panel.dates.clone(),
+            split: self.cfg.partition_split_date.clone(),
+            first_row: state.first_row,
+            periods_per_year: self.cfg.periods_per_year,
+            benchmark: state.benchmark.clone(),
+            own_returns,
+            fills,
+        })
+    }
+
     pub fn symbol_overview(&self) -> Result<Overview, String> {
         let state = self.state();
         let evaluation = self
@@ -4799,7 +4867,7 @@ impl<'a> Study<'a> {
                     exit_turnover: trade.exit_turnover,
                     weighted: trade.weighted,
                     borrow_cost_per_bar: trade.borrow_cost_per_bar,
-                    dir_sign: 1.0,
+                    dir_sign: trade.dir_sign,
                 })
                 .collect();
             let (strategy_r, _) = partition::account_series_with_costs(

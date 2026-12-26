@@ -192,6 +192,9 @@ variant matrix, and reports (`src/family_pal.rs`,
 
 Reproduce:
 
+The named list preserves this study's matrix. Use `--variants all` instead of
+the list to run every variant currently in the YAML, which may include additions.
+
 ```
 target\release\deepthrust.exe --strategy pal_sweep_reclaim --variant baseline
 target\release\deepthrust.exe --strategy pal_sweep_reclaim --variant es,both,short,trig1m,chart15m,chart15m_t5m,chart15m_t1m,chart1h,chart1h_t15m,chart1d,chart1m,swing3,swing5,tol10,tol50,touches2,entry_closeback,entry_rejection,entry_engulfing,entry_atclose,entry_limitback,stop_swing,target1R,target2R,target_swing,filt_trend,filt_ny,filt_news,both_t1m,short_chart15,es_both,swing3_tol50,rej_stop_swing,target2R_filt_trend,chart1d_es,touches2_swing3,filt_ny_news

@@ -27,7 +27,6 @@ header h1{font-size:18px;margin:0}
 #q{width:200px}
 #layout{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 16px 10px}
 #chart-pane{height:var(--chart-h);flex:none;display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,32%,430px);gap:10px;min-height:0}
-@media(max-width:860px){#chart-pane{grid-template-columns:minmax(0,1fr)}#legend-pane{display:none}}
 #chart-wrap{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:8px}
 #toolbar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--line)}
 #toolbar .group{display:flex;gap:4px;align-items:center}
@@ -40,8 +39,9 @@ header h1{font-size:18px;margin:0}
 #tip .r b{margin-left:auto;padding-left:12px;font-variant-numeric:tabular-nums}
 #tip .tag{color:var(--muted);font-size:11px}
 .sw{display:inline-block;width:10px;height:10px;border-radius:2px;flex:none}
-#hint{position:absolute;left:62px;top:8px;font-size:11px;color:var(--muted);pointer-events:none}
+#hint{padding:4px 8px;font-size:11px;color:var(--muted);pointer-events:none}
 #legend-pane{display:flex;flex-direction:column;min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+@media(max-width:860px){#chart-pane{grid-template-columns:minmax(0,1fr)}#legend-pane{display:none}}
 #legend-head{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid var(--line)}
 #legend-scroll{overflow:auto;flex:1}
 #legend{border-collapse:separate;border-spacing:0;width:100%;font-size:12px}
@@ -127,7 +127,8 @@ __STATUS__
 </div>
 <div class="group"><button id="png" title="Download the chart as PNG">PNG</button></div>
 </div>
-<div id="stage"><canvas id="chart" role="img" aria-label="Cumulative log returns of the selected variants"></canvas><div id="hint">drag = zoom · shift+drag = pan · wheel = zoom · double-click = reset</div><div id="tip" hidden></div></div>
+<div id="hint">drag = zoom · shift+drag = pan · wheel = zoom · double-click = reset</div>
+<div id="stage"><canvas id="chart" role="img" aria-label="Cumulative log returns of the selected variants"></canvas><div id="tip" hidden></div></div>
 </div>
 <aside id="legend-pane">
 <div id="legend-head"><strong>Selected</strong><span id="legend-count" class="muted"></span><span style="flex:1"></span><button id="clear-sel">Clear</button></div>
@@ -164,10 +165,17 @@ __STATUS__
 const D=JSON.parse(document.querySelector('#dashboard-data').textContent),fields=D.fields;
 const $=s=>document.querySelector(s);
 const N=D.dates.length,MAX_SEL=40,YEAR=D.periods_per_year;
-const PALETTE=['#38bdf8','#f97316','#22c55e','#e879f9','#facc15','#f43f5e','#2dd4bf','#a78bfa','#fb923c','#84cc16','#60a5fa','#f472b6','#34d399','#fbbf24','#c084fc','#fb7185'];
+const PALETTE=[
+  '#38bdf8','#f97316','#22c55e','#e879f9','#facc15','#f43f5e','#2dd4bf','#a78bfa',
+  '#fb923c','#84cc16','#60a5fa','#f472b6','#34d399','#fbbf24','#c084fc','#fb7185',
+  '#00d9ff','#ffbf69','#a3e635','#ff7edb','#fef08a','#ff5f57','#5eead4','#818cf8',
+  '#fdba74','#4ade80','#7dd3fc','#d8b4fe','#bef264','#ff9eb5','#67e8f9','#fcd34d',
+  '#a5b4fc','#fda4af','#6ee7b7','#e9d5ff','#fca5a5','#c4b5fd','#f9a8d4','#a7f3d0'
+];
+const BENCHMARK_COLORS=['#94a3b8','#e2e8f0','#a8a29e','#9ca3af','#d6d3d1','#b6c2d1'];
 const splitIdx=D.split?D.dates.findIndex(d=>d>=D.split):-1;
 const hasSplit=splitIdx>0&&splitIdx<N;
-const enabledBench=new Set(Object.keys(D.benchmarks).slice(0,1));
+const enabledBench=new Set(D.default_benchmark?[D.default_benchmark]:Object.keys(D.benchmarks).slice(0,1));
 
 /* ---------- series data ---------- */
 function prep(values){const r=Float64Array.from(values,x=>x/D.return_scale),cum=new Float64Array(N+1);for(let i=0;i<N;i++)cum[i+1]=cum[i]+r[i];return{r,cum};}
@@ -180,7 +188,7 @@ function labelOf(key){return D.series[key].label||key;}
 /* ---------- state ---------- */
 const sel=new Map();let view={i0:0,i1:N-1},mode='log',cursor=null,preview=null,highlight=null,lines=[],geom=null,drag=null,mouse=null,raf=0;
 const opts={own:false,marks:true,split:hasSplit};
-function freeColor(){const used=new Set([...sel.values()].map(x=>x.color));return PALETTE.find(c=>!used.has(c))||'hsl('+(sel.size*47%360)+' 70% 60%)';}
+function freeColor(){const used=new Set([...sel.values()].map(x=>x.color));return PALETTE.find(c=>!used.has(c));}
 function setSelected(keys,on){let capped=false;for(const key of keys){if(on){if(sel.has(key)||!D.series[key])continue;if(sel.size>=MAX_SEL){capped=true;break;}sel.set(key,{color:freeColor()});}else sel.delete(key);}
 afterSelection();return capped;}
 function toggle(key){if(sel.has(key))sel.delete(key);else if(D.series[key]&&sel.size<MAX_SEL)sel.set(key,{color:freeColor()});afterSelection();}
@@ -205,7 +213,7 @@ const canvas=$('#chart'),ctx=canvas.getContext('2d'),stage=$('#stage'),tip=$('#t
 function schedule(){if(!raf)raf=requestAnimationFrame(render);}
 function buildLines(){lines=[];const{i0,i1}=view;
 const add=(key,label,color,p,extra)=>lines.push({key,label,color,p,y:curve(p,i0,i1,mode),...extra});
-let bi=0;for(const[name,p]of benchP){const color=['#94a3b8','#cbd5e1',...PALETTE][bi++%18];if(enabledBench.has(name))add('bench:'+name,name+' (benchmark)',color,p,{dash:[6,4],width:1.5,bench:true});}
+let bi=0;for(const[name,p]of benchP){const color=BENCHMARK_COLORS[bi++%BENCHMARK_COLORS.length];if(enabledBench.has(name))add('bench:'+name,name+' (benchmark)',color,p,{width:1.5,bench:true});}
 for(const[key,info]of sel){const s=series(key);if(!s)continue;add(key,labelOf(key),info.color,s,{width:2.2,series:s});
 if(opts.own&&s.own)add('own:'+key,labelOf(key)+' — asset B&H',info.color,s.own,{dash:[1,3],width:1.2,parent:key,own:true});}
 if(preview&&!sel.has(preview)){const s=series(preview);if(s)add('preview:'+preview,'preview: '+labelOf(preview),'#f8fafc',s,{dash:[7,4],width:2,preview:true,series:s});}}
@@ -380,12 +388,14 @@ document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(!rowMenu
 function cellText(f,x){if(x==null||(typeof x==='number'&&!Number.isFinite(x)))return 'n/a';if(typeof x!=='number')return x;
 if(f==='trades')return Math.round(x).toLocaleString();if(f==='sharpe'||f==='pf'||f.endsWith('_pct')&&f!=='skill_pct')return x.toFixed(2);return x.toFixed(4);}
 function visibleKeys(){return[...new Set(visible.map(r=>r.series_id).filter(k=>Object.hasOwn(D.series,k)))];}
+function rankable(r){return(!D.ranking_period||String(r.period).toLowerCase()===D.ranking_period.toLowerCase())&&typeof r.sharpe==='number'&&Object.hasOwn(D.series,r.series_id);}
+if(D.ranking_period)$('#top-sharpe').title='Select the 5 distinct series with the best Sharpe among visible '+D.ranking_period.toUpperCase()+' rows';
 function syncRows(){const keys=visibleKeys();let on=0;for(const tr of $('#body').children){const info=sel.get(tr._key),chk=!!info;tr.classList.toggle('sel',chk);tr._box.checked=chk;tr._sw.style.background=chk?info.color:'transparent';tr.setAttribute('aria-selected',chk);}
 for(const k of keys)if(sel.has(k))on++;headCheck.checked=keys.length>0&&on===keys.length;headCheck.indeterminate=on>0&&on<keys.length;
-$('#sel-visible').disabled=!keys.length;$('#top-sharpe').disabled=!visible.some(r=>typeof r.sharpe==='number'&&Object.hasOwn(D.series,r.series_id));}
+$('#sel-visible').disabled=!keys.length;$('#top-sharpe').disabled=!visible.some(rankable);}
 headCheck.onchange=()=>{const keys=visibleKeys();const capped=setSelected(keys,headCheck.checked);if(capped)notify('Selection capped at '+MAX_SEL+' series.');};
 $('#sel-visible').onclick=()=>{if(setSelected(visibleKeys(),true))notify('Selection capped at '+MAX_SEL+' series.');};
-$('#top-sharpe').onclick=()=>{const best=new Map();for(const r of visible){if(!Object.hasOwn(D.series,r.series_id)||typeof r.sharpe!=='number')continue;if(!best.has(r.series_id)||r.sharpe>best.get(r.series_id))best.set(r.series_id,r.sharpe);}
+$('#top-sharpe').onclick=()=>{const best=new Map();for(const r of visible){if(!rankable(r))continue;if(!best.has(r.series_id)||r.sharpe>best.get(r.series_id))best.set(r.series_id,r.sharpe);}
 sel.clear();setSelected([...best].sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>x[0]),true);};
 function notify(text){$('#table-status').textContent=text;}
 function draw(){const terms=q.value.toLowerCase().split(/\s+/).filter(Boolean);

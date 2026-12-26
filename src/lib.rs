@@ -2,6 +2,7 @@
 
 pub mod config;
 pub mod dashboard;
+pub mod interactive_dashboard;
 pub mod data;
 pub mod engine;
 pub mod pal;

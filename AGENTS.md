@@ -5,7 +5,7 @@
 - Windows python env is in C:\data\envs\trading_framework\Scripts\python.exe
 - DO NOT EVER USE THE SCHWAB API TO MAKE REAL TRADES! IT IS FOR DATA ONLY!
 - Every simulation report must include the partition test (trend, random-pick baseline, skill, bias, skill %), sharpe ratio, profit factor, # trades, Win rate %, for dev and test.
-- Strategy variants: put named overlays in the strategy yaml `variants:` block and run `python run.py --strategy <name> --variant a,b`; variant outputs are `results/<name>/<variant>__<file>`, and `results/<name>/variants_comparison.csv` tracks every variant tried (count them as trials; select on dev only, report test once).
+- Strategy variants: put named overlays in the strategy yaml `variants:` block. Run selected overlays with `cargo run --release --bin deepthrust -- --strategy <name> --variant a,b`, or every configured overlay with `--variants all`; both include the baseline. Without either flag, only the baseline runs. Variant outputs are `results/<name>/<variant>__<file>`, and `results/<name>/variants_comparison.csv` tracks every variant tried (count them as trials; select on dev only, report test once).
 - Plot the cumulative log returns of the benchmark such as SPY or QQQ alongside the strategy's cumulative log returns to visualize performance.
 - When refactoring code or adding new features, make sure to update the documentation and examples especially in the docs\strategies\Trading Strategy Catalog (105 strategies, markdown).md file or any other relevant documentation.
 - always implement strategies with the rules from .devin/skills/implement_strat/SKILL.md

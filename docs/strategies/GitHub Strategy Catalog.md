@@ -14,6 +14,11 @@ Repo-claimed metrics are marked `(repo-claimed, unverified)` - nothing here was 
 `IMPLEMENTED` marks strategies registered in the Rust study runner; it does not imply that
 their performance has been validated.
 
+For implemented strategies, `--variant a,b` runs those named variants plus the baseline;
+`--variants all` runs every variant currently in the YAML plus the baseline. Without either
+flag, only the baseline runs. The explicit lists below preserve the variants used in those
+studies and may differ from the current full set.
+
 **209 strategies** (9 High, 59 Medium, 141 Low)
 
 ## Table of Contents

@@ -800,7 +800,7 @@ def write_html(output, summary, selection):
             "Study report": "report.md", "Workbook": "study_variant_summary.xlsx",
             "Native SVG (entry-period trade statistics)": "summary.svg", "Blocked assets": "blocked_assets.csv",
         },
-        "rows": records, "fields": fields, **dashboard_series(output, summary, selection),
+        "rows": records, "fields": fields, "ranking_period": "dev", **dashboard_series(output, summary, selection),
     })
 
 

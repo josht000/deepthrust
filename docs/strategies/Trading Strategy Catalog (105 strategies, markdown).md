@@ -12,6 +12,12 @@
 
 **Determinism convention:** where an entry lists alternative fills, exits, or parameters, the FIRST-listed value is the primary baseline; everything after "or"/"optional"/"variant" is a robustness alternative for the backtester to run second. Each entry's `parameter_variants` field lists the registered alternatives; every variant is a registered trial in `results/trial_registry.jsonl` and must not be counted as an independent discovery.
 
+**Rust runner:** `--variant a,b` runs the named variants plus the baseline;
+`--variants all` runs every variant currently in the YAML plus the baseline.
+Without either flag, only the baseline runs. Explicit lists below preserve the
+specific variants used in those studies; `all` may include newer variants.
+The `charts` stage writes an interactive `dashboard.html` for the requested runs.
+
 ---
 
 ## Table of Contents
@@ -295,7 +301,7 @@ These are build tasks outside the catalog; strategies whose prerequisites are mi
   | exit75 (next_open) | +0.47 | -0.12 (p=0.99) | 0.55 | -27% | - | - | - | - | 72 dev |
   Reproduce: baseline `python run.py --strategy s003_rsi4_2575`; variant `python run.py --strategy s003_rsi4_2575 --variant exit75`
 
-- rust_port: `configs/s003_rsi4_2575.yaml`, shared `src/study.rs` swing pipeline. Next-open is primary because the catalog's MOC proxy requires unavailable minute bars; close is retained as an upper bound. Reproduce: `cargo run --release -- --strategy s003_rsi4_2575`; baseline plus registered variant: `cargo run --release -- --strategy s003_rsi4_2575 --variant exit75`. Local run on ETF TR bars through 2026-10-23:
+- rust_port: `configs/s003_rsi4_2575.yaml`, shared `src/study.rs` swing pipeline. Next-open is primary because the catalog's MOC proxy requires unavailable minute bars; close is retained as an upper bound. Reproduce: `cargo run --release --bin deepthrust -- --strategy s003_rsi4_2575`; baseline plus registered variant: `cargo run --release --bin deepthrust -- --strategy s003_rsi4_2575 --variant exit75`. Local run on ETF TR bars through 2026-10-23:
 
   | variant | dev total (log) | dev skill | dev Sharpe | dev PF (95% bootstrap CI) | dev max DD | dev trades | test total (log) | test skill | test Sharpe | test PF (95% bootstrap CI) | test max DD | test trades |
   |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -372,7 +378,7 @@ These are build tasks outside the catalog; strategies whose prerequisites are mi
 
   Test PF exceeds 2 on the primary next-open fill for `lb10` (2.09; 95% bootstrap CI 1.54-2.92), `spy_only` (2.89), and `lb5_spy` (2.86); all require a leakage sanity-check. Both single-symbol variants have insufficient dev trades (`spy_only` 62; `lb5_spy` 94). The close upper-bound PF also exceeds 2 for these variants. Signals use only the inclusive close window and SMA through decision-day close, with next-open execution; no lookahead was identified. No >=10% cumulative outperformance versus the configured SPY benchmark was detected. The configured start date is 2005-01-01, but bars begin 2016-01-04, so the expected start-date gap warnings are emitted. The catalog's disaster-stop rule uses entry-relative ATR%; the Python engine instead uses an absolute ATR offset, so Rust follows the reviewed catalog rule.
 
-  Reproduce: baseline `cargo run --release -- --strategy s006_double_7s`; baseline plus all variants `cargo run --release -- --strategy s006_double_7s --variant lb5,lb10,spy_only,stop3atr,lb5_spy,lb10_stop`.
+  Reproduce: baseline `cargo run --release --bin deepthrust -- --strategy s006_double_7s`; baseline plus all variants `cargo run --release --bin deepthrust -- --strategy s006_double_7s --variant lb5,lb10,spy_only,stop3atr,lb5_spy,lb10_stop`.
 - python_reference_results: Existing Python run reports baseline 940+483 and `lb10` 649+321 next_open trades with matching rounded totals/skills; Python commands remain `python run.py --strategy s006_double_7s` and `python run.py --strategy s006_double_7s --variant lb5,lb10,spy_only,stop3atr,lb5_spy,lb10_stop`.
 
 ### S007 | 3-Day Pullback
@@ -598,7 +604,7 @@ These are build tasks outside the catalog; strategies whose prerequisites are mi
   | baseline | -3.4005 | -3.9467 | -2.7182 | -96.71% | 29369 | -1.2426 | -1.6440 | -2.4462 | -70.94% | 16240 |
 
   No variant winner has been selected; only the baseline has been run. The baseline is not profitable after costs. The config excludes the reference ETF-like ticker list; any other non-benchmark input symbols are treated as stocks, so use a common-stock-only universe.
-  Reproduce baseline: `cargo run --release -- --strategy s017_night_trading --stages partition`. Run the S017 variant matrix with the strategy-specific command in `run_strats.bat`: `target\release\deepthrust.exe --strategy s017_night_trading --variant quarterly,monthly_s034,full_day,overnight_intraday,negative_intraday,top10,top30,top40,fdr01,fdr10,t15,t25,t30,window126,window189,window315,quarterly_top10,quarterly_top30,monthly_top10,monthly_top30,fdr01_top10,fdr10_top30,t25_fdr01,t15_fdr10,full_day_top10,full_day_top30,spread_top10,spread_top30,negative_top10,negative_quarterly`.
+  Reproduce baseline: `cargo run --release --bin deepthrust -- --strategy s017_night_trading --stages partition`. Run the S017 variant matrix with the strategy-specific command in `run_strats.bat`: `target\release\deepthrust.exe --strategy s017_night_trading --variant quarterly,monthly_s034,full_day,overnight_intraday,negative_intraday,top10,top30,top40,fdr01,fdr10,t15,t25,t30,window126,window189,window315,quarterly_top10,quarterly_top30,monthly_top10,monthly_top30,fdr01_top10,fdr10_top30,t25_fdr01,t15_fdr10,full_day_top10,full_day_top30,spread_top10,spread_top30,negative_top10,negative_quarterly`.
 - data_needs: daily_10years raw OHLC (D1) + dividend calendar (DP-CAL) for dividend-correct overnight returns
 - review: RESOLVED
 
@@ -648,7 +654,7 @@ These are build tasks outside the catalog; strategies whose prerequisites are mi
   | baseline | +0.037 / -0.292 / 0.15 / 1.07 / -9.6% | +0.146 / -0.064 / 1.19 / 1.62 / -3.8% | 385+149 |
   | gap125_vol25 | +0.099 / -0.077 / 0.47 / 1.31 / -5.3% | +0.105 / -0.026 / 1.09 / 1.76 / -3.3% | 232+91 |
   `gap150` had test PF 2.06 but Sharpe 1.45 and skill -0.011; it was not dev-selected. Signal inputs use only prior-session ATR/volume plus the current open gap and completed-session volume, but the same-close fill is an optimistic proxy after volume confirmation.
-  Reproduce: baseline `cargo run --release -- --strategy s019_gap_and_go`; dev-selected variant `cargo run --release -- --strategy s019_gap_and_go --variant gap125_vol25`
+  Reproduce: baseline `cargo run --release --bin deepthrust -- --strategy s019_gap_and_go`; dev-selected variant `cargo run --release --bin deepthrust -- --strategy s019_gap_and_go --variant gap125_vol25`
 
 ### S020 | Earnings-Eve Estimate-Drift Mean Reversion (Chan/Estimize)
 - family: overnight and gap
@@ -693,7 +699,7 @@ These are build tasks outside the catalog; strategies whose prerequisites are mi
   |---|---|---|---|
   | baseline | +0.17 / -0.40 / 0.24 / -33.0% | +0.24 / -0.14 / 0.93 / -16.9% | 2,011+706 |
   | iwm_cost025 | +0.99 / -0.10 / 0.94 / -31.4% | +0.37 / -0.04 / 1.01 / -19.4% | 2,011+706 |
-  Reproduce: `run_strats.bat` runs the full matrix; `target\release\deepthrust.exe --strategy s021_index_overnight --variant iwm_cost025` reruns baseline and the dev-selected variant.
+  Reproduce: `run_strats.bat` runs the full matrix; `target\release\deepthrust.exe --strategy s021_index_overnight --variant iwm_cost025` reruns baseline and the dev-selected variant. Use `--variants all` to run the baseline and every configured variant.
 
 ### S023 | Post-Earnings Overnight Drift
 - family: overnight and gap
@@ -713,7 +719,7 @@ These are build tasks outside the catalog; strategies whose prerequisites are mi
 - data_needs: SimFin quarterly EPS + Publish Date; EDGAR 8-K 2.02 timestamps 2023-09+ (DP-EARN); daily_10years (D1)
 - review: RESOLVED
 - implementation_results: **IMPLEMENTED; backtest DATA-BLOCKED.** Rust implementation in `src/family2.rs` classifies SEC 8-K Item 2.02 acceptance timestamps as BMO/AMC in US Eastern time; computes point-in-time seasonal EPS differences using only previously published q-4 values; standardizes against the prior eight differences and applies a 90th-percentile cutoff over prior SUE observations in a 756-calendar-day window (minimum 20 observations). It implements the long top-decile rule and open-to-next-close exit; the short-miss leg remains deferred per G-09. Synthetic tests pass. No local SimFin quarterly EPS input was found, so no real-data backtest or performance claim is available.
-  Reproduce after setting `s023_eps_file` in the config to a valid local SimFin quarterly EPS file: `cargo run -- --strategy s023_post_earnings_drift --config configs/s023_post_earnings_drift.yaml`
+  Reproduce after setting `s023_eps_file` in the config to a valid local SimFin quarterly EPS file: `cargo run --bin deepthrust -- --strategy s023_post_earnings_drift --config configs/s023_post_earnings_drift.yaml`
 
 ### S024 | Ex-Dividend Window Capture
 - family: overnight and gap
@@ -742,7 +748,7 @@ These are build tasks outside the catalog; strategies whose prerequisites are mi
   | yield > 9% / ex-date+1 close (dev-selected; evidence-qualified) | +0.183 / +0.175 / 0.268 / -10.6% | +0.025 / +0.006 / 0.289 / -2.1% | 310+116 |
 
   The all-events ex-day drop ratio (mean / median) was 0.708 / 0.693 below 2% yield, 0.941 / 0.848 at 2–4%, and 0.312 / 0.901 at 4%+ (23,795 events). The complete 30-variant yield-threshold grid was evaluated. The dev-selected row is selected only among candidates meeting the 100-dev / 30-test trade minimum; the 15% and 20% yield thresholds are `insufficient evidence`. Across 93 variant/fill trials, no locked-test DSR exceeded 0.95; per-variant DSR and regime coverage are in `results/s024_ex_dividend_capture/s024_deflated_sharpe.csv` and `s024_regime_coverage.csv`. No tested row met the joint PF > 1.5, Sharpe > 1.5, and skill > 1 threshold. The test PF > 2 outlier is yield > 20% / ex-date close (PF 3.65, 19 trades), below the minimum evidence gate; no Sharpe exceeded 2. The signal uses the ex-date cash amount to qualify the prior-close entry and assumes that amount was publicly known by then; the cached event record has no announcement timestamp to independently verify that timing. Five-bps-per-side costs are not spread/ADV-aware for stocks; the daily-bar fills are proxies, and taxes and the qualified-dividend holding rule are not modeled.
-  Reproduce: `cargo run -- --strategy s024_ex_dividend_capture --variant yield_gt0_25,yield_gt0_5,yield_gt0_75,yield_gt1,yield_gt1_25,yield_gt1_5,yield_gt1_75,yield_gt2,yield_gt2_25,yield_gt2_5,yield_gt2_75,yield_gt3,yield_gt3_25,yield_gt3_5,yield_gt3_75,yield_gt4,yield_gt4_5,yield_gt5,yield_gt5_5,yield_gt6,yield_gt6_5,yield_gt7,yield_gt7_5,yield_gt8,yield_gt8_5,yield_gt9,yield_gt10,yield_gt12_5,yield_gt15,yield_gt20`
+  Reproduce: `cargo run --bin deepthrust -- --strategy s024_ex_dividend_capture --variant yield_gt0_25,yield_gt0_5,yield_gt0_75,yield_gt1,yield_gt1_25,yield_gt1_5,yield_gt1_75,yield_gt2,yield_gt2_25,yield_gt2_5,yield_gt2_75,yield_gt3,yield_gt3_25,yield_gt3_5,yield_gt3_75,yield_gt4,yield_gt4_5,yield_gt5,yield_gt5_5,yield_gt6,yield_gt6_5,yield_gt7,yield_gt7_5,yield_gt8,yield_gt8_5,yield_gt9,yield_gt10,yield_gt12_5,yield_gt15,yield_gt20`
 
 ### S026 | Exhaustion Gap Fade After 3-Day Run
 - family: overnight and gap
@@ -1030,7 +1036,7 @@ and is not fill-timing-matched; the inspected TEST results are not fresh evidenc
   | baseline | `baseline` | TEST | -0.905 | +0.412 | U -0.903 (p=+0.517); pool -0.902 (p=+0.530) | -1.317 | U -0.002; pool -0.003 | +0.000 | n/a | +1.000 | -2.143 | +0.797 | -60.0% | +45.1% | 57473 |
   | DEV-selected | `etf_only` | DEV | -0.062 | +0.159 | U -0.068 (p=+0.413); pool -0.070 (p=+0.389) | -0.221 | U +0.006; pool +0.008 | +0.000 | n/a | +0.998 | -0.171 | +0.890 | -15.8% | +48.6% | 5122 |
   | DEV-selected | `etf_only` | TEST | -0.078 | +0.100 | U -0.054 (p=+0.893); pool -0.053 (p=+0.905) | -0.178 | U -0.025; pool -0.025 | +0.000 | n/a | +1.000 | -0.763 | +0.776 | -8.4% | +47.4% | 2062 |
-  Reproduce: full matrix `cargo run --release -- --strategy s038_nr7_breakout --variant nr7_only,inside_only,fpc,fpc_h3,fpc_h5,opp_break,opp_break5,stop_target,stop_target_h5,stop_target_r15,stop_target_r3,long_only,short_only,hold3,hold5,valid2,nr5,nr9,nr14,nr7_fpc,inside_fpc,nr7_opp_break,inside_opp_break,nr7_stop_target,inside_stop_target,long_fpc,long_opp_break,long_stop_target,short_stop_target,gate_sma200,gate_sma50,atr05,atr075,atr10,top250,top1000,etf_only,nr7_atr05,gate_fpc,long_atr05,cost_stocks5,cost_stocks40`; DEV-selected winner `cargo run --release -- --strategy s038_nr7_breakout --variant etf_only`.
+  Reproduce: full matrix `cargo run --release --bin deepthrust -- --strategy s038_nr7_breakout --variant nr7_only,inside_only,fpc,fpc_h3,fpc_h5,opp_break,opp_break5,stop_target,stop_target_h5,stop_target_r15,stop_target_r3,long_only,short_only,hold3,hold5,valid2,nr5,nr9,nr14,nr7_fpc,inside_fpc,nr7_opp_break,inside_opp_break,nr7_stop_target,inside_stop_target,long_fpc,long_opp_break,long_stop_target,short_stop_target,gate_sma200,gate_sma50,atr05,atr075,atr10,top250,top1000,etf_only,nr7_atr05,gate_fpc,long_atr05,cost_stocks5,cost_stocks40`; DEV-selected winner `cargo run --release --bin deepthrust -- --strategy s038_nr7_breakout --variant etf_only`.
 - review: RESOLVED
 
 ### S040 | Volume-Confirmed 20-Day-High Breakout
@@ -1059,7 +1065,7 @@ and is not fill-timing-matched; the inspected TEST results are not fresh evidenc
   | baseline | `baseline` | TEST | -0.292 | +0.378 | U -0.128 (p=+0.934); pool -0.125 (p=+0.939) | -0.671 | U -0.164; pool -0.167 | +0.000 | n/a | +0.998 | -0.636 | +0.855 | -30.4% | +39.1% | 4402 |
   | DEV-selected | `w40_d020_v125` | DEV | -0.644 | +0.701 | U -0.236 (p=+0.936); pool -0.258 (p=+0.934) | -1.345 | U -0.409; pool -0.386 | +0.000 | n/a | +1.000 | -0.452 | +0.830 | -55.2% | +39.7% | 12491 |
   | DEV-selected | `w40_d020_v125` | TEST | -0.316 | +0.404 | U -0.064 (p=+0.985); pool -0.069 (p=+0.989) | -0.720 | U -0.252; pool -0.247 | +0.000 | n/a | +0.998 | -0.731 | +0.882 | -30.6% | +39.5% | 4509 |
-  Reproduce: full matrix `cargo run --release -- --strategy s040_volume_breakout --variant quiet_breakout,limit_close,w10_d005_v125,w10_d005_v150,w10_d005_v200,w10_d010_v125,w10_d010_v150,w10_d010_v200,w10_d020_v125,w10_d020_v150,w10_d020_v200,w20_d005_v125,w20_d005_v150,w20_d005_v200,w20_d010_v125,w20_d010_v200,w20_d020_v125,w20_d020_v150,w20_d020_v200,w40_d005_v125,w40_d005_v150,w40_d005_v200,w40_d010_v125,w40_d010_v150,w40_d010_v200,w40_d020_v125,w40_d020_v150,w40_d020_v200,w30_d010_v150`; DEV-selected winner `cargo run --release -- --strategy s040_volume_breakout --variant w40_d020_v125`.
+  Reproduce: full matrix `cargo run --release --bin deepthrust -- --strategy s040_volume_breakout --variant quiet_breakout,limit_close,w10_d005_v125,w10_d005_v150,w10_d005_v200,w10_d010_v125,w10_d010_v150,w10_d010_v200,w10_d020_v125,w10_d020_v150,w10_d020_v200,w20_d005_v125,w20_d005_v150,w20_d005_v200,w20_d010_v125,w20_d010_v200,w20_d020_v125,w20_d020_v150,w20_d020_v200,w40_d005_v125,w40_d005_v150,w40_d005_v200,w40_d010_v125,w40_d010_v150,w40_d010_v200,w40_d020_v125,w40_d020_v150,w40_d020_v200,w30_d010_v150`; DEV-selected winner `cargo run --release --bin deepthrust -- --strategy s040_volume_breakout --variant w40_d020_v125`.
 - review: RESOLVED
 
 ### S041 | 12-1 Cross-Sectional Momentum
@@ -1091,7 +1097,106 @@ and is not fill-timing-matched; the inspected TEST results are not fresh evidenc
   | baseline | `baseline` | TEST | +0.733 | +0.397 | U +0.314 (p=+0.001); pool +0.309 (p=+0.001) | +0.337 | U +0.420; pool +0.425 | +0.000 | +45.9% | +0.268 | +0.818 | +1.438 | -38.5% | +51.5% | 1676 |
   | highest DEV skill (ineligible) | `mom126_skip10` | DEV | +0.773 | +0.750 | U +0.491 (p=+0.015); pool +0.494 (p=+0.018) | +0.023 | U +0.282; pool +0.278 | +0.000 | +2.9% | +0.485 | +0.528 | +1.253 | -39.4% | +52.0% | 4144 |
   | highest DEV skill (ineligible) | `mom126_skip10` | TEST | +0.561 | +0.399 | U +0.312 (p=+0.005); pool +0.316 (p=+0.005) | +0.163 | U +0.250; pool +0.245 | +0.000 | +29.0% | +0.372 | +0.696 | +1.354 | -39.6% | +52.0% | 1683 |
-  Reproduce: full matrix `cargo run --release -- --strategy s041_mom_12_1 --variant indneutral,top10_ind,mom126_skip0,mom126_skip10,mom126_skip21,mom126_skip42,mom189_skip0,mom189_skip10,mom189_skip21,mom189_skip42,mom252_skip0,mom252_skip10,mom252_skip42,mom315_skip0,mom315_skip10,mom315_skip21,mom315_skip42,mom378_skip0,mom378_skip10,mom378_skip21,mom378_skip42,top10,top20,top30,top40,top50,top75,top100,top150,top200,decile5,decile15`; highest DEV skill (fails drawdown gate) `cargo run --release -- --strategy s041_mom_12_1 --variant mom126_skip10`.
+  Reproduce: full matrix `cargo run --release --bin deepthrust -- --strategy s041_mom_12_1 --variant indneutral,top10_ind,mom126_skip0,mom126_skip10,mom126_skip21,mom126_skip42,mom189_skip0,mom189_skip10,mom189_skip21,mom189_skip42,mom252_skip0,mom252_skip10,mom252_skip42,mom315_skip0,mom315_skip10,mom315_skip21,mom315_skip42,mom378_skip0,mom378_skip10,mom378_skip21,mom378_skip42,top10,top20,top30,top40,top50,top75,top100,top150,top200,decile5,decile15`; highest DEV skill (fails drawdown gate) `cargo run --release --bin deepthrust -- --strategy s041_mom_12_1 --variant mom126_skip10`.
+#### S041 execution research
+
+S041 and S042 use explicitly weighted rebalance legs, so an outgoing overnight segment and an
+incoming intraday segment are not divided by their combined position count on rebalance days.
+Their existing cost model charges full entry and exit costs on each rebalance leg, including
+unchanged holdings, rather than netting those holdings.
+Monthly studies set `periods_per_year: 12` for annualized Sharpe, CAGR, and turnover. The DEV bias
+currently adjusts for fill-model correlation, not for the full variant search; DEV rankings are
+exploratory, and an already inspected TEST period is not a fresh holdout. When DEV skill ties
+exactly, the Family 4 catalog uses the last configured candidate, matching the symbols overview.
+
+The existing S041 portfolio study is a research-scale daily-bar simulation; its published
+TEST period has already been inspected. A separate `s041_cash_study` runner evaluates a
+configurable whole-share cash-account scenario from $10,000 using adjusted total-return bars
+for signals and separately configured raw daily bars for fills and marks. It writes daily
+portfolio, completed-trade, order-event, corporate-action, missing-quote, manifest, report,
+lifecycle-event, cost-ladder, DEV-selection, and plot outputs under `results/s041_cash/`.
+Run the baseline with `cargo run --release --bin s041_cash_study -- --random-draws 100`;
+run baseline plus named overlays with, for example,
+`cargo run --release --bin s041_cash_study -- --variant size25,size50,dca3,stop5,pyramid10 --random-draws 1`.
+Use `--check-data` to validate input coverage without running the replay. A comma-separated
+variant call includes baseline automatically and writes a DEV-only candidate-selection summary.
+
+The runner models next-open fills using only the preceding completed session's volume,
+whole-share no-leverage accounting, configurable participation/costs, dividend entitlement
+and payment, split adjustments, scheduled DCA installments, stop exits, one-time winner adds,
+and deterministic random-pick baselines. Its 44-configuration baseline-inclusive registry
+includes sizing, momentum/breadth, participation, trading costs, delisting-return sensitivity,
+and lifecycle overlays. It writes every attempted configuration to `variants_comparison.csv`
+and appends trial records; `selection.md` uses positive DEV skill plus the stricter of 25% or
+SPY DEV drawdown for eligibility, then equal-weight DEV percentile ranks for skill, Sharpe,
+profit factor, and drawdown. It selects from the latest saved result per named configuration,
+so an interrupted grid can resume without rerunning completed variants; blocked configurations
+are excluded. TEST never ranks candidates.
+
+The corrected one-draw screen completed all 44 named configurations with none blocked;
+`mom315` now completes after correcting the UTX/RTX spin-off history. DEV-only selection still
+names `size25`, but the single random-pick draw is preliminary and TEST has already been
+inspected. This is not a validated winner or a fresh holdout; see
+`results/s041_cash/selection.md` and the selected variant report.
+
+After the configured
+number of consecutive missing raw closes, it settles a held position using an explicit
+assumed delisting return (default -30%); this is a sensitivity assumption, not historical
+delisting proceeds. Missing raw symbols are not substituted with adjusted prices. Daily-bar
+opens, participation, and synthetic event timestamps are scenarios, not verified intraday
+execution. Short availability is assumed when enabled; borrow availability, spreads, market
+impact, capacity, and broker-specific execution remain unestablished. The runner is not a
+brokerage-certified cash account, and the short scenarios use assumed locate/collateral
+availability. Current results remain diagnostic until raw-data coverage, incomplete corporate
+actions, the cost sensitivity search, and robust placebo evaluation are resolved; TEST is not
+a fresh holdout. The current local universe has 1,399 signal symbols, 1,221 raw files, 178
+missing raw files, and 192 held dividend entitlements without a payable date. Split-adjusted
+files exist for those 178 names, but are deliberately not used as executable prices. The
+missing symbols and per-date quote gaps are listed in the study outputs.
+
+The S041 decile now uses the eligible universe on each rebalance date, not the median
+eligible count across the full sample. Results produced before this correction are not
+comparable for decile variants. The corrected 33-configuration research grid has no
+positive-DEV-skill candidate meeting the stricter of a 25% or SPY DEV drawdown limit.
+`tools\s041_dev_screen.py` ranks eligible candidates by equal-weight DEV percentile
+ranks for skill, Sharpe, profit factor, and drawdown; it never uses TEST to select.
+`tools\s041_frequency.py` reports gross modeled entries, completed legs, and rebalance
+dates separately for DEV and TEST. These tools do not add whole-share account realism.
+
+For the optional intraday data environment, install the pinned packages with the
+configured Windows interpreter. For example:
+
+```powershell
+& 'C:\data\envs\trading_framework\Scripts\python.exe' -m pip install -r requirements-data.txt
+& 'C:\data\envs\trading_framework\Scripts\python.exe' tools\fetch_s041_minutes.py --symbols SPY AAPL --start 2026-10-05 --end 2026-10-12 --interval 1m --out-dir data\cache\s041_minute\example
+```
+
+The downloader saves unadjusted one- or two-minute snapshots and a manifest with retrieval
+time, coverage endpoints, and file hashes. It does not establish historical publication
+times, revision history, consolidated-exchange coverage, or the absence of missing bars;
+these snapshots are not a verified point-in-time archive. Yahoo's data usage terms and
+short historical retention apply. `tools\s041_open_diagnostic.py` compares modeled
+rebalance legs with the observed 09:30 and 09:32 bar opens, rejecting missing opening
+bars or mismatched hashes. It does not simulate fills, whole shares, cash, netted orders,
+or portfolio performance.
+
+An alternative data-only Alpaca IEX snapshot can be obtained with an authorized account:
+
+```powershell
+& 'C:\data\envs\trading_framework\Scripts\python.exe' tools\fetch_s041_alpaca_minutes.py --trades results\s041_mom_12_1\mom126_skip10__trades_next_open.csv --start 2023-12-29 --end 2024-01-20 --env-file C:\path\to\alpaca.env --out-dir data\cache\s041_minute\example_iex
+```
+
+The env file supplies `ALPACA_API_KEY` and `ALPACA_API_SECRET`. This uses the market-data
+endpoint only and downloads symbols from overlapping historical trade records; that candidate
+list is not a point-in-time trading signal or coverage for other variants. IEX is one exchange,
+not a consolidated feed, and retrospective snapshots do not establish revision-time history.
+For example, 72 of 74 downloaded symbols have fewer than 390 regular-session bars on
+2024-01-02. Missing bars cannot be treated as fills.
+
+Follow up S041 execution research with S042 sector momentum, S043 multi-asset momentum,
+and a tradable ETF implementation of S046 industry rotation. The S046 monthly French
+industry study is not an executable ETF backtest.
+
 ### S042 | Sector Momentum Rotation
 - family: momentum and breakout
 - concept: Momentum works at the sector level with less idiosyncratic noise: hold the 3 strongest of 10 US equity sectors by 12-month momentum, rebalance monthly.
@@ -1120,7 +1225,7 @@ and is not fill-timing-matched; the inspected TEST results are not fresh evidenc
   | baseline | `baseline` | TEST | +0.456 | +0.399 | U +0.361 (p=+0.217); pool +0.356 (p=+0.201) | +0.057 | U +0.095; pool +0.100 | +0.000 | +12.5% | +0.345 | +1.190 | +2.021 | -14.8% | +56.9% | 102 |
   | DEV-selected | `top1` | DEV | +1.388 | +0.755 | U +0.615 (p=+0.014); pool +0.594 (p=+0.006) | +0.633 | U +0.773; pool +0.793 | +0.000 | +45.6% | +0.086 | +0.908 | +2.139 | -31.2% | +66.3% | 83 |
   | DEV-selected | `top1` | TEST | +0.145 | +0.399 | U +0.346 (p=+0.834); pool +0.335 (p=+0.786) | -0.254 | U -0.201; pool -0.190 | +0.000 | n/a | +0.799 | +0.355 | +1.334 | -25.8% | +50.0% | 34 |
-  Reproduce: full matrix `cargo run --release -- --strategy s042_sector_momentum --variant rankavg,blend13,top1,top2,top5,top7,top9,weekly,rankavg_top1,rankavg_top2,rankavg_top5,rankavg_top7,rankavg_top9,rankavg_weekly,blend13_top1,blend13_top2,blend13_top5,blend13_top7,blend13_top9,blend13_weekly,mom12_top1_weekly,mom12_top2_weekly,mom12_top5_weekly,mom12_top7_weekly,mom12_top9_weekly,rankavg_top1_weekly,rankavg_top2_weekly,rankavg_top5_weekly,rankavg_top7_weekly,rankavg_top9_weekly`; DEV-selected winner `cargo run --release -- --strategy s042_sector_momentum --variant top1`.
+  Reproduce: full matrix `cargo run --release --bin deepthrust -- --strategy s042_sector_momentum --variant rankavg,blend13,top1,top2,top5,top7,top9,weekly,rankavg_top1,rankavg_top2,rankavg_top5,rankavg_top7,rankavg_top9,rankavg_weekly,blend13_top1,blend13_top2,blend13_top5,blend13_top7,blend13_top9,blend13_weekly,mom12_top1_weekly,mom12_top2_weekly,mom12_top5_weekly,mom12_top7_weekly,mom12_top9_weekly,rankavg_top1_weekly,rankavg_top2_weekly,rankavg_top5_weekly,rankavg_top7_weekly,rankavg_top9_weekly`; DEV-selected winner `cargo run --release --bin deepthrust -- --strategy s042_sector_momentum --variant top1`.
 ### S043 | ETF Multi-Asset Momentum Rotation
 - family: momentum and breakout
 - concept: Rank a fixed multi-asset ETF universe by 12-month return; hold the top funds; rotate to short-term Treasuries when an ETF's 12-month return is negative (absolute momentum overlay).
@@ -1148,7 +1253,7 @@ and is not fill-timing-matched; the inspected TEST results are not fresh evidenc
   | baseline | `baseline` | TEST | +0.422 | +0.347 | U +0.342 (p=+0.189); pool +0.337 (p=+0.159) | +0.075 | U +0.080; pool +0.085 | +0.000 | +17.7% | +0.209 | +1.175 | +2.100 | -12.1% | +62.4% | 170 |
   | DEV-selected | `mom189_top2` | DEV | +0.713 | +0.430 | U +0.358 (p=+0.072); pool +0.367 (p=+0.090) | +0.283 | U +0.355; pool +0.346 | +0.000 | +39.7% | +0.204 | +0.730 | +1.692 | -21.8% | +56.5% | 170 |
   | DEV-selected | `mom189_top2` | TEST | +0.474 | +0.347 | U +0.334 (p=+0.160); pool +0.331 (p=+0.146) | +0.127 | U +0.140; pool +0.144 | +0.000 | +26.7% | +0.244 | +1.116 | +2.170 | -22.8% | +63.2% | 68 |
-  Reproduce: full matrix `cargo run --release -- --strategy s043_etf_multi_asset_momentum --variant mom63_top1,mom63_top2,mom63_top3,mom63_top5,mom63_top7,mom126_top1,mom126_top2,mom126_top3,mom126_top5,mom126_top7,mom189_top1,mom189_top2,mom189_top3,mom189_top5,mom189_top7,mom252_top1,mom252_top2,mom252_top3,mom252_top7,mom315_top1,mom315_top2,mom315_top3,mom315_top5,mom315_top7,mom378_top1,mom378_top2,mom378_top3,mom378_top5,mom378_top7,mom504_top5`; DEV-selected winner `cargo run --release -- --strategy s043_etf_multi_asset_momentum --variant mom189_top2`.
+  Reproduce: full matrix `cargo run --release --bin deepthrust -- --strategy s043_etf_multi_asset_momentum --variant mom63_top1,mom63_top2,mom63_top3,mom63_top5,mom63_top7,mom126_top1,mom126_top2,mom126_top3,mom126_top5,mom126_top7,mom189_top1,mom189_top2,mom189_top3,mom189_top5,mom189_top7,mom252_top1,mom252_top2,mom252_top3,mom252_top7,mom315_top1,mom315_top2,mom315_top3,mom315_top5,mom315_top7,mom378_top1,mom378_top2,mom378_top3,mom378_top5,mom378_top7,mom504_top5`; DEV-selected winner `cargo run --release --bin deepthrust -- --strategy s043_etf_multi_asset_momentum --variant mom189_top2`.
 - review: RESOLVED
 
 ### S044 | Efficiente 5 MPT Replication
@@ -1177,7 +1282,7 @@ and is not fill-timing-matched; the inspected TEST results are not fresh evidenc
   | baseline | `baseline` | TEST | +0.207 | +0.302 | U +0.296 (p=+0.841); pool +0.283 (p=+0.805) | -0.095 | U -0.089; pool -0.076 | +0.000 | n/a | +0.900 | +1.350 | +1.884 | -4.9% | +67.3% | 196 |
   | DEV-selected | `lb189_t10` | DEV | +0.335 | +0.376 | U +0.339 (p=+0.513); pool +0.347 (p=+0.537) | -0.041 | U -0.004; pool -0.012 | +0.000 | n/a | +0.599 | +0.563 | +1.361 | -17.9% | +57.8% | 512 |
   | DEV-selected | `lb189_t10` | TEST | +0.328 | +0.302 | U +0.291 (p=+0.319); pool +0.294 (p=+0.324) | +0.026 | U +0.037; pool +0.035 | +0.000 | +8.0% | +0.343 | +1.223 | +2.216 | -9.1% | +67.8% | 245 |
-  Reproduce: full matrix `cargo run --release -- --strategy s044_efficiente5 --variant target10,lookback252,lb63_t5,lb63_t6,lb63_t7,lb63_t8,lb63_t10,lb84_t5,lb84_t6,lb84_t7,lb84_t8,lb84_t10,lb126_t6,lb126_t7,lb126_t8,lb189_t5,lb189_t6,lb189_t7,lb189_t8,lb189_t10,lb252_t5,lb252_t6,lb252_t7,lb252_t8,lb315_t5,lb315_t6,lb315_t7,lb315_t8,lb315_t10`; DEV-selected winner `cargo run --release -- --strategy s044_efficiente5 --variant lb189_t10`.
+  Reproduce: full matrix `cargo run --release --bin deepthrust -- --strategy s044_efficiente5 --variant target10,lookback252,lb63_t5,lb63_t6,lb63_t7,lb63_t8,lb63_t10,lb84_t5,lb84_t6,lb84_t7,lb84_t8,lb84_t10,lb126_t6,lb126_t7,lb126_t8,lb189_t5,lb189_t6,lb189_t7,lb189_t8,lb189_t10,lb252_t5,lb252_t6,lb252_t7,lb252_t8,lb315_t5,lb315_t6,lb315_t7,lb315_t8,lb315_t10`; DEV-selected winner `cargo run --release --bin deepthrust -- --strategy s044_efficiente5 --variant lb189_t10`.
 - review: KEEP (pipeline replication test) | source OK (verified against attached PDF)
 
 ### S045 | Multi-Factor Characteristic Blend (US Adaptation; S045a paper design, S045b catalog design)
@@ -1206,7 +1311,7 @@ and is not fill-timing-matched; the inspected TEST results are not fresh evidenc
   | baseline | `baseline` | TEST | +0.287 | +0.452 | U +0.335 (p=+0.543); pool +0.336 (p=+0.569) | -0.165 | U -0.049; pool -0.049 | +0.000 | n/a | +0.731 | +0.970 | +1.424 | -10.3% | +55.6% | 340 |
   | DEV-selected | `a_n750_v30` | DEV | +0.103 | +0.236 | U +0.102 (p=+0.378); pool +0.100 (p=+0.419) | -0.133 | U +0.001; pool +0.003 | +0.000 | n/a | +0.679 | +0.242 | +1.264 | -13.6% | +54.3% | 350 |
   | DEV-selected | `a_n750_v30` | TEST | +0.153 | +0.448 | U +0.332 (p=+0.751); pool +0.329 (p=+0.727) | -0.295 | U -0.179; pool -0.176 | +0.000 | n/a | +0.864 | +0.528 | +1.253 | -12.5% | +49.9% | 337 |
-  Reproduce: full matrix `cargo run --release -- --strategy s045_characteristic_blend --variant paper_design,catalog_simplification,a_n250_v10,a_n250_v15,a_n250_v25,a_n250_v30,a_n500_v10,a_n500_v15,a_n500_v25,a_n500_v30,a_n750_v10,a_n750_v15,a_n750_v25,a_n750_v30,a_n1000_v10,a_n1000_v15,a_n1000_v25,a_n1000_v30,b_n250_v10,b_n250_v15,b_n250_v25,b_n500_v10,b_n500_v15,b_n500_v25,b_n750_v10,b_n750_v15,b_n750_v25,b_n1000_v10,b_n1000_v15,b_n1000_v25`; DEV-selected winner `cargo run --release -- --strategy s045_characteristic_blend --variant a_n750_v30`.
+  Reproduce: full matrix `cargo run --release --bin deepthrust -- --strategy s045_characteristic_blend --variant paper_design,catalog_simplification,a_n250_v10,a_n250_v15,a_n250_v25,a_n250_v30,a_n500_v10,a_n500_v15,a_n500_v25,a_n500_v30,a_n750_v10,a_n750_v15,a_n750_v25,a_n750_v30,a_n1000_v10,a_n1000_v15,a_n1000_v25,a_n1000_v30,b_n250_v10,b_n250_v15,b_n250_v25,b_n500_v10,b_n500_v15,b_n500_v25,b_n750_v10,b_n750_v15,b_n750_v25,b_n1000_v10,b_n1000_v15,b_n1000_v25`; DEV-selected winner `cargo run --release --bin deepthrust -- --strategy s045_characteristic_blend --variant a_n750_v30`.
 - review: RESOLVED
 
 ### S046 | Industry Rotation via Market-State Similarity
@@ -1235,7 +1340,7 @@ and is not fill-timing-matched; the inspected TEST results are not fresh evidenc
   | baseline | `baseline` | TEST | -0.112 | -0.000 | U -0.216 (p=+0.188); pool -0.213 (p=+0.211) | -0.112 | U +0.103; pool +0.100 | +0.000 | n/a | +0.792 | -0.469 | +0.928 | -17.3% | +49.3% | 1022 |
   | DEV-selected | `k25_f84_lo` | DEV | +1.135 | +1.017 | U +0.951 (p=+0.063); pool +0.948 (p=+0.061) | +0.118 | U +0.184; pool +0.188 | +0.000 | +10.4% | +0.136 | +0.885 | +1.648 | -25.1% | +60.8% | 1522 |
   | DEV-selected | `k25_f84_lo` | TEST | +0.401 | +0.365 | U +0.342 (p=+0.234); pool +0.342 (p=+0.244) | +0.036 | U +0.059; pool +0.059 | +0.000 | +9.0% | +0.253 | +1.123 | +1.683 | -10.7% | +57.8% | 512 |
-  Reproduce: full matrix `cargo run --release -- --strategy s046_market_state_industry_rotation --variant analog25,analog100,long_only,k25_f36_ls,k25_f84_ls,k50_f36_ls,k50_f84_ls,k75_f36_ls,k75_f60_ls,k75_f84_ls,k100_f36_ls,k100_f84_ls,k150_f36_ls,k150_f60_ls,k150_f84_ls,k25_f36_lo,k25_f60_lo,k25_f84_lo,k50_f36_lo,k50_f84_lo,k75_f36_lo,k75_f60_lo,k75_f84_lo,k100_f36_lo,k100_f60_lo,k100_f84_lo,k150_f36_lo,k150_f60_lo,k150_f84_lo`; DEV-selected winner `cargo run --release -- --strategy s046_market_state_industry_rotation --variant k25_f84_lo`.
+  Reproduce: full matrix `cargo run --release --bin deepthrust -- --strategy s046_market_state_industry_rotation --variant analog25,analog100,long_only,k25_f36_ls,k25_f84_ls,k50_f36_ls,k50_f84_ls,k75_f36_ls,k75_f60_ls,k75_f84_ls,k100_f36_ls,k100_f84_ls,k150_f36_ls,k150_f60_ls,k150_f84_ls,k25_f36_lo,k25_f60_lo,k25_f84_lo,k50_f36_lo,k50_f84_lo,k75_f36_lo,k75_f60_lo,k75_f84_lo,k100_f36_lo,k100_f60_lo,k100_f84_lo,k150_f36_lo,k150_f60_lo,k150_f84_lo`; DEV-selected winner `cargo run --release --bin deepthrust -- --strategy s046_market_state_industry_rotation --variant k25_f84_lo`.
 - review: RESOLVED
 
 ### S047 | Absolute / Dual Momentum (S047a absolute SPY vs cash; S047b Antonacci GEM)
@@ -1264,7 +1369,7 @@ and is not fill-timing-matched; the inspected TEST results are not fresh evidenc
   | baseline | `baseline` | TEST | +0.501 | +0.212 | U +0.207 (p=+0.005); pool +0.204 (p=+0.003) | +0.289 | U +0.295; pool +0.298 | +0.000 | +57.7% | +0.050 | +1.236 | +3.577 | -18.7% | +73.5% | 34 |
   | DEV-selected | `gem756` | DEV | +0.646 | +0.242 | U +0.197 (p=+0.033); pool +0.194 (p=+0.033) | +0.404 | U +0.449; pool +0.452 | +0.000 | +62.6% | +0.111 | +0.582 | +1.749 | -33.8% | +66.1% | 59 |
   | DEV-selected | `gem756` | TEST | +0.501 | +0.212 | U +0.206 (p=+0.009); pool +0.210 (p=+0.009) | +0.289 | U +0.296; pool +0.292 | +0.000 | +57.7% | +0.050 | +1.236 | +3.577 | -18.7% | +73.5% | 34 |
-  Reproduce: full matrix `cargo run --release -- --strategy s047_absolute_dual_momentum --variant gem,absolute_tlt,sma10_gate,abs63_bil,abs63_tlt,abs126_bil,abs126_tlt,abs189_bil,abs189_tlt,abs315_bil,abs315_tlt,abs378_bil,gem63,gem126,gem189,gem315,gem378,gem504,gem630,gem756,gem1008,sma126_bil,sma126_tlt,sma168_bil,sma168_tlt,sma210_tlt,sma252_bil,sma252_tlt,sma315_bil,sma315_tlt`; DEV-selected winner `cargo run --release -- --strategy s047_absolute_dual_momentum --variant gem756`.
+  Reproduce: full matrix `cargo run --release --bin deepthrust -- --strategy s047_absolute_dual_momentum --variant gem,absolute_tlt,sma10_gate,abs63_bil,abs63_tlt,abs126_bil,abs126_tlt,abs189_bil,abs189_tlt,abs315_bil,abs315_tlt,abs378_bil,gem63,gem126,gem189,gem315,gem378,gem504,gem630,gem756,gem1008,sma126_bil,sma126_tlt,sma168_bil,sma168_tlt,sma210_tlt,sma252_bil,sma252_tlt,sma315_bil,sma315_tlt`; DEV-selected winner `cargo run --release --bin deepthrust -- --strategy s047_absolute_dual_momentum --variant gem756`.
 - review: RESOLVED
 
 ### S048 | Validea Short-Term Sector Momentum
@@ -1294,7 +1399,7 @@ and is not fill-timing-matched; the inspected TEST results are not fresh evidenc
   | baseline | `baseline` | TEST | +0.138 | +0.397 | U +0.248 (p=+0.835); pool +0.252 (p=+0.871) | -0.259 | U -0.110; pool -0.114 | +0.000 | n/a | +0.999 | +0.474 | +1.128 | -17.8% | +54.8% | 735 |
   | DEV-selected | `mom12_monthly_top1` | DEV | +1.449 | +0.756 | U +0.619 (p=+0.007); pool +0.603 (p=+0.006) | +0.693 | U +0.830; pool +0.846 | +0.000 | +47.8% | +0.068 | +0.944 | +2.201 | -31.2% | +67.5% | 83 |
   | DEV-selected | `mom12_monthly_top1` | TEST | +0.123 | +0.397 | U +0.325 (p=+0.817); pool +0.339 (p=+0.829) | -0.274 | U -0.202; pool -0.216 | +0.000 | n/a | +0.810 | +0.311 | +1.283 | -23.2% | +47.1% | 34 |
-  Reproduce: full matrix `cargo run --release -- --strategy s048_validea_sector_mom --variant monthly,mom12,rankavg,top1,top2,top3,top4,top7,top9,monthly_top1,monthly_top2,monthly_top3,monthly_top4,monthly_top7,monthly_top9,mom12_top1,mom12_top2,mom12_top3,mom12_top4,mom12_top7,mom12_top9,rankavg_top1,rankavg_top2,rankavg_top3,rankavg_top4,rankavg_top7,rankavg_top9,mom12_monthly,mom12_monthly_top1,mom12_monthly_top2,mom12_monthly_top3,mom12_monthly_top4,mom12_monthly_top7,mom12_monthly_top9,rankavg_monthly,rankavg_monthly_top1,rankavg_monthly_top2,rankavg_monthly_top3,rankavg_monthly_top4,rankavg_monthly_top7,rankavg_monthly_top9,sectors11,sectors11_monthly,cost10`; DEV-selected winner `cargo run --release -- --strategy s048_validea_sector_mom --variant mom12_monthly_top1`.
+  Reproduce: full matrix `cargo run --release --bin deepthrust -- --strategy s048_validea_sector_mom --variant monthly,mom12,rankavg,top1,top2,top3,top4,top7,top9,monthly_top1,monthly_top2,monthly_top3,monthly_top4,monthly_top7,monthly_top9,mom12_top1,mom12_top2,mom12_top3,mom12_top4,mom12_top7,mom12_top9,rankavg_top1,rankavg_top2,rankavg_top3,rankavg_top4,rankavg_top7,rankavg_top9,mom12_monthly,mom12_monthly_top1,mom12_monthly_top2,mom12_monthly_top3,mom12_monthly_top4,mom12_monthly_top7,mom12_monthly_top9,rankavg_monthly,rankavg_monthly_top1,rankavg_monthly_top2,rankavg_monthly_top3,rankavg_monthly_top4,rankavg_monthly_top7,rankavg_monthly_top9,sectors11,sectors11_monthly,cost10`; DEV-selected winner `cargo run --release --bin deepthrust -- --strategy s048_validea_sector_mom --variant mom12_monthly_top1`.
 
 ### S049 | Acceleration Momentum
 - family: momentum and breakout
@@ -1321,7 +1426,7 @@ and is not fill-timing-matched; the inspected TEST results are not fresh evidenc
   | baseline | `baseline` | TEST | +0.043 | +0.270 | U -0.034 (p=+0.175); pool -0.031 (p=+0.197) | -0.227 | U +0.077; pool +0.074 | +0.000 | n/a | +0.867 | +0.175 | +1.032 | -21.6% | +48.8% | 5202 |
   | DEV-selected | `u1000_monthly` | DEV | +0.297 | +0.305 | U +0.195 (p=+0.072); pool +0.192 (p=+0.064) | -0.008 | U +0.102; pool +0.105 | +0.000 | n/a | +0.515 | +0.433 | +1.163 | -24.8% | +54.0% | 4638 |
   | DEV-selected | `u1000_monthly` | TEST | +0.312 | +0.243 | U +0.191 (p=+0.015); pool +0.185 (p=+0.013) | +0.069 | U +0.121; pool +0.127 | +0.000 | +0.221 | +0.347 | +0.835 | +1.366 | -15.1% | +52.9% | 2021 |
-  Reproduce: full matrix `cargo run --release -- --strategy s049_acceleration_mom --variant rank,rank_monthly,monthly,nogate,nogate_monthly,ctrl_inv_s028,ctrl_r21w,ctrl_r21g,s10,s42,s63,l126,l189,l315,l126_s42,decile5,decile15,decile20,top10,top20,top30,top100,u250,u1000,u1500,cost0,cost5,cost10,cost25,cost50,monthly_l126,monthly_decile20,monthly_top20,u1000_monthly,l189_s63`; DEV-selected winner `cargo run --release -- --strategy s049_acceleration_mom --variant u1000_monthly`.
+  Reproduce: full matrix `cargo run --release --bin deepthrust -- --strategy s049_acceleration_mom --variant rank,rank_monthly,monthly,nogate,nogate_monthly,ctrl_inv_s028,ctrl_r21w,ctrl_r21g,s10,s42,s63,l126,l189,l315,l126_s42,decile5,decile15,decile20,top10,top20,top30,top100,u250,u1000,u1500,cost0,cost5,cost10,cost25,cost50,monthly_l126,monthly_decile20,monthly_top20,u1000_monthly,l189_s63`; DEV-selected winner `cargo run --release --bin deepthrust -- --strategy s049_acceleration_mom --variant u1000_monthly`.
 - review: DEMOTE | source MISMATCH
 
 ### S050 | First Pullback After Breakout
@@ -1350,7 +1455,7 @@ and is not fill-timing-matched; the inspected TEST results are not fresh evidenc
   | baseline | `baseline` | TEST | -0.180 | +0.278 | U -0.154 (p=+0.565); pool -0.172 (p=+0.526) | -0.458 | U -0.026; pool -0.009 | +0.000 | n/a | +0.975 | -0.411 | +1.082 | -29.1% | +42.9% | 1571 |
   | DEV-selected | `breakout63_pullback4_dist1` | DEV | -0.066 | -0.093 | U -0.424 (p=+0.103); pool -0.430 (p=+0.119) | +0.027 | U +0.358; pool +0.364 | +0.000 | n/a | +0.458 | -0.061 | +0.959 | -34.8% | +41.7% | 259 |
   | DEV-selected | `breakout63_pullback4_dist1` | TEST | -0.056 | +0.101 | U -0.022 (p=+0.591); pool -0.027 (p=+0.578) | -0.156 | U -0.034; pool -0.029 | +0.000 | n/a | +0.886 | -0.191 | +0.719 | -21.4% | +33.3% | 45 |
-  Reproduce: full matrix `cargo run --release -- --strategy s050_first_pullback --variant avoid_earnings,breakout42_pullback2_dist1,breakout42_pullback2_dist2,breakout42_pullback2_dist3,breakout42_pullback3_dist1,breakout42_pullback3_dist2,breakout42_pullback3_dist3,breakout42_pullback4_dist1,breakout42_pullback4_dist2,breakout42_pullback4_dist3,breakout63_pullback2_dist1,breakout63_pullback2_dist2,breakout63_pullback2_dist3,breakout63_pullback3_dist1,breakout63_pullback3_dist2,breakout63_pullback3_dist3,breakout63_pullback4_dist1,breakout63_pullback4_dist2,breakout63_pullback4_dist3,breakout126_pullback2_dist1,breakout126_pullback2_dist2,breakout126_pullback2_dist3,breakout126_pullback3_dist1,breakout126_pullback3_dist2,breakout126_pullback3_dist3,breakout126_pullback4_dist1,breakout126_pullback4_dist2,breakout126_pullback4_dist3,breakout126_pullback4_dist2_avoid_earnings`; DEV-selected winner `cargo run --release -- --strategy s050_first_pullback --variant breakout63_pullback4_dist1`.
+  Reproduce: full matrix `cargo run --release --bin deepthrust -- --strategy s050_first_pullback --variant avoid_earnings,breakout42_pullback2_dist1,breakout42_pullback2_dist2,breakout42_pullback2_dist3,breakout42_pullback3_dist1,breakout42_pullback3_dist2,breakout42_pullback3_dist3,breakout42_pullback4_dist1,breakout42_pullback4_dist2,breakout42_pullback4_dist3,breakout63_pullback2_dist1,breakout63_pullback2_dist2,breakout63_pullback2_dist3,breakout63_pullback3_dist1,breakout63_pullback3_dist2,breakout63_pullback3_dist3,breakout63_pullback4_dist1,breakout63_pullback4_dist2,breakout63_pullback4_dist3,breakout126_pullback2_dist1,breakout126_pullback2_dist2,breakout126_pullback2_dist3,breakout126_pullback3_dist1,breakout126_pullback3_dist2,breakout126_pullback3_dist3,breakout126_pullback4_dist1,breakout126_pullback4_dist2,breakout126_pullback4_dist3,breakout126_pullback4_dist2_avoid_earnings`; DEV-selected winner `cargo run --release --bin deepthrust -- --strategy s050_first_pullback --variant breakout63_pullback4_dist1`.
 - review: RESOLVED
 
 ### S051 | Darvas Box Breakout
@@ -1379,7 +1484,7 @@ and is not fill-timing-matched; the inspected TEST results are not fresh evidenc
   | baseline | `baseline` | TEST | +0.319 | +0.402 | U +0.216 (p=+0.028); pool +0.216 (p=+0.031) | -0.083 | U +0.104; pool +0.103 | +0.000 | n/a | +0.732 | +0.846 | +1.240 | -17.5% | +41.9% | 8117 |
   | DEV-selected | `u100_h250_next` | DEV | +0.407 | +0.820 | U +0.384 (p=+0.442); pool +0.393 (p=+0.469) | -0.412 | U +0.023; pool +0.014 | +0.000 | n/a | +0.974 | +0.405 | +1.187 | -33.4% | +39.3% | 4106 |
   | DEV-selected | `u100_h250_next` | TEST | +0.422 | +0.596 | U +0.379 (p=+0.333); pool +0.381 (p=+0.339) | -0.174 | U +0.043; pool +0.042 | +0.000 | n/a | +0.850 | +0.880 | +1.493 | -18.6% | +40.7% | 1549 |
-  Reproduce: full matrix `cargo run --release -- --strategy s051_darvas_box --variant u100_h126_close,u100_h126_next,u100_h250_close,u100_h250_next,u100_h500_close,u100_h500_next,u250_h126_close,u250_h126_next,u250_h250_close,u250_h250_next,u250_h500_close,u250_h500_next,u500_h126_close,u500_h126_next,u500_h250_close,u500_h250_next,u500_h500_close,u500_h500_next,u750_h126_close,u750_h126_next,u750_h250_close,u750_h250_next,u750_h500_close,u750_h500_next,u1000_h126_close,u1000_h126_next,u1000_h250_close,u1000_h250_next,u1000_h500_close,u1000_h500_next`; DEV-selected winner `cargo run --release -- --strategy s051_darvas_box --variant u100_h250_next`.
+  Reproduce: full matrix `cargo run --release --bin deepthrust -- --strategy s051_darvas_box --variant u100_h126_close,u100_h126_next,u100_h250_close,u100_h250_next,u100_h500_close,u100_h500_next,u250_h126_close,u250_h126_next,u250_h250_close,u250_h250_next,u250_h500_close,u250_h500_next,u500_h126_close,u500_h126_next,u500_h250_close,u500_h250_next,u500_h500_close,u500_h500_next,u750_h126_close,u750_h126_next,u750_h250_close,u750_h250_next,u750_h500_close,u750_h500_next,u1000_h126_close,u1000_h126_next,u1000_h250_close,u1000_h250_next,u1000_h500_close,u1000_h500_next`; DEV-selected winner `cargo run --release --bin deepthrust -- --strategy s051_darvas_box --variant u100_h250_next`.
 - review: RESOLVED
 
 ---
@@ -1548,7 +1653,7 @@ and is not fill-timing-matched; the inspected TEST results are not fresh evidenc
 - sources: [John Ryle (guest post on Ernest Chan's blog) - Building an Insider Trading Database and Predicting Future Equity Returns](http://epchan.blogspot.com/2017/07/building-insider-trading-database-and.html); Cohen, Malloy & Pomorski (2012) opportunistic vs routine insider trades (verify)
 - notes: CORRECTED: this is not Chan's research. The post documents a guest thesis whose random forest looked good in validation but in the 2014-2015 test 'the relationship broke down substantially... the actual returns on all remaining prediction deciles appeared no better than random; relative returns were negative for every decile'. No cluster rule is tested there, so the cluster rule, thresholds and exits are entirely the catalog's; the only documented evidence points to NO edge out of sample. Form 4 is not in the repo's EDGAR table (8-K, 10-Q, 13G, S-x only).
 - parameter_variants: cluster {>= 3 insiders primary; >= 3 and zero sells}; hold {63 sessions primary; 20-day-low exit}
-- implementation_results: Rust in `src/family5.rs` / `src/study.rs`, config `configs/s059_insider_cluster.yaml`; normalized SEC Form 4 owner-day events from `tools/build_form4_dataset.py` (AFF10B5ONE plus footnote/remarks proxy; `FILING_DATE` maps to the next session). Baseline (>=3 buyers/21 sessions, hold 63, next_open): DEV 8658 trades, +1.099 log, skill -0.680, Sharpe +0.661, max DD -48.1%; TEST 1517, +0.831, skill +0.240, Sharpe +0.878, PF 2.741 - DECAYED and test-PF>2 review flag. DEV-selected `buyers4_low20` (>=4 buyers, 20-day-low exit): DEV 7707, +4.698, skill +2.919, Sharpe +0.998, max DD -41.7%; TEST 1258, +0.778, skill +0.188, Sharpe +0.619, PF 1.414. DELTA: voluntary pre-2023 10b5-1 disclosure is incomplete; bulk TSV has filing date but no acceptance timestamp; joint-owner purchase rows are excluded because owner mapping is unavailable; no matched size/industry benchmark. Reproduce: `cargo run --release -- --strategy s059_insider_cluster --variant zero_sells,low20,buyers2,buyers4,buyers5,buyers6,win10,win14,win28,win42,win63,hold42,hold84,hold126,routine2,routine4,buyers2_win10,buyers2_win28,buyers4_win10,buyers4_win28,buyers4_win42,buyers5_win14,buyers5_win28,buyers5_win42,win10_hold42,win28_hold84,win42_hold84,buyers4_zero,buyers4_low20,routine2_buyers4`
+- implementation_results: Rust in `src/family5.rs` / `src/study.rs`, config `configs/s059_insider_cluster.yaml`; normalized SEC Form 4 owner-day events from `tools/build_form4_dataset.py` (AFF10B5ONE plus footnote/remarks proxy; `FILING_DATE` maps to the next session). Baseline (>=3 buyers/21 sessions, hold 63, next_open): DEV 8658 trades, +1.099 log, skill -0.680, Sharpe +0.661, max DD -48.1%; TEST 1517, +0.831, skill +0.240, Sharpe +0.878, PF 2.741 - DECAYED and test-PF>2 review flag. DEV-selected `buyers4_low20` (>=4 buyers, 20-day-low exit): DEV 7707, +4.698, skill +2.919, Sharpe +0.998, max DD -41.7%; TEST 1258, +0.778, skill +0.188, Sharpe +0.619, PF 1.414. DELTA: voluntary pre-2023 10b5-1 disclosure is incomplete; bulk TSV has filing date but no acceptance timestamp; joint-owner purchase rows are excluded because owner mapping is unavailable; no matched size/industry benchmark. Reproduce: `cargo run --release --bin deepthrust -- --strategy s059_insider_cluster --variant zero_sells,low20,buyers2,buyers4,buyers5,buyers6,win10,win14,win28,win42,win63,hold42,hold84,hold126,routine2,routine4,buyers2_win10,buyers2_win28,buyers4_win10,buyers4_win28,buyers4_win42,buyers5_win14,buyers5_win28,buyers5_win42,win10_hold42,win28_hold84,win42_hold84,buyers4_zero,buyers4_low20,routine2_buyers4`
 - data_needs: SEC Form 4 insider transactions bulk TSV 2006+ (DP-FORM4, pre-2023 10b5-1 flags are approximate); daily_10years_split (D1)
 - review: RESOLVED
 
@@ -1614,7 +1719,7 @@ and is not fill-timing-matched; the inspected TEST results are not fresh evidenc
 - sources: [Schaeffer's Research — Another Way to Trade Volatility (VXV)](https://www.schaeffersresearch.com/content/analysis/2015/12/03/another-way-to-trade-volatility)
 - notes: Selectively quoted earlier: across ALL 113 days with ratio >= 1.10 the average one-month forward return was 0.22% vs 0.75% for randomly timed holds (median 2.69% vs 1.49%), the correlation of the ratio with forward returns is 'an uninspiring 0.0324', and the author attributes the pattern to data overlaps intersecting with 2008; data begin mid-2006. 25 de-overlapped incidents dominated by 2008 is not a validated edge; since 2016 the incidents are likely under 10. Report BOTH all-days and incident-based statistics, include 2008 through CBOE history so the drawdown is in sample, and trial-count the 1.10 threshold. Signal counts must not overlap (Schaeffer's incident convention); run in parallel with S061 as one vol-timing basket.
 - parameter_variants: ratio threshold {1.10 primary; 1.05, 1.15}; statistics {all signal days and de-overlapped incidents}
-- implementation_results: Rust in `src/family7.rs` / `src/study.rs`, config `configs/s062_vix_vxv_ratio.yaml`; CBOE VIX + FRED/CBOE VXVCLS spliced into VIX3M from 2007-12-04, non-overlapping 21-session incidents, SPY total return. Baseline (ratio >=1.10, next_open): DEV 15 incidents, -0.045 log, skill +0.151, Sharpe +0.042, max DD -36.3%; TEST 3, +0.222, skill +0.014, Sharpe +0.951 - insufficient evidence. DEV-selected `ratio113`: DEV 12, +0.028, skill +0.161, Sharpe +0.075, max DD -31.1%; TEST 3, +0.222, skill +0.014, Sharpe +0.951. DELTA: no VXV before 2007-12-04 (source starts mid-2006); SPY panel starts 2008-01-02. Reproduce: `cargo run --release -- --strategy s062_vix_vxv_ratio --variant ratio101,ratio102,ratio103,ratio104,ratio105,ratio106,ratio107,ratio108,ratio109,ratio111,ratio112,ratio113,ratio114,ratio115,ratio116,ratio117,ratio118,ratio119,ratio120,ratio122,ratio125,ratio130,ratio135,ratio140,ratio145,ratio150,ratio160,ratio175,ratio200,ratio225`
+- implementation_results: Rust in `src/family7.rs` / `src/study.rs`, config `configs/s062_vix_vxv_ratio.yaml`; CBOE VIX + FRED/CBOE VXVCLS spliced into VIX3M from 2007-12-04, non-overlapping 21-session incidents, SPY total return. Baseline (ratio >=1.10, next_open): DEV 15 incidents, -0.045 log, skill +0.151, Sharpe +0.042, max DD -36.3%; TEST 3, +0.222, skill +0.014, Sharpe +0.951 - insufficient evidence. DEV-selected `ratio113`: DEV 12, +0.028, skill +0.161, Sharpe +0.075, max DD -31.1%; TEST 3, +0.222, skill +0.014, Sharpe +0.951. DELTA: no VXV before 2007-12-04 (source starts mid-2006); SPY panel starts 2008-01-02. Reproduce: `cargo run --release --bin deepthrust -- --strategy s062_vix_vxv_ratio --variant ratio101,ratio102,ratio103,ratio104,ratio105,ratio106,ratio107,ratio108,ratio109,ratio111,ratio112,ratio113,ratio114,ratio115,ratio116,ratio117,ratio118,ratio119,ratio120,ratio122,ratio125,ratio130,ratio135,ratio140,ratio145,ratio150,ratio160,ratio175,ratio200,ratio225`
 - data_needs: CBOE VIX + VIX3M/VXV history 2007-12-04+ (DP-VIX; includes 2008, no earlier VXV history) + SPY total-return series
 - review: RESOLVED
 
@@ -1639,8 +1744,37 @@ variant description, and corresponding SVG; see the [shared dashboard guide](../
 - notes: The 'VIX falling over 5 days' condition is the catalog's. A VIX trend signal is mostly a trend-of-SPY signal and will be highly correlated with the 200-day SMA regime (S069/S089): compare against SMA200 timing and S069, and report incremental information by regressing the VIX-MA signal returns on the SMA200 signal. Combine with S047 as a dual-gate overlay only if incremental.
 - data_needs: CBOE VIX history (DP-VIX) + SPY (DP-ETF)
 - iteration_results: 2026-11-25, **control/falsification only; status remains demoted**. Baseline plus 100 YAML variants (38 retained, 62 added); five forward DEV folds select `ma15_200` (mean fold Sharpe 1.240). Separate public raw/TR/action snapshots correct cache discrepancies; original results are retained. Next-open research baseline DEV/TEST: total_log 0.628/0.335, skill -0.038/+0.070, Sharpe 0.847/1.572, max DD -22.31%/-6.69%, contained trades 29/10. Selected control: total_log 0.721/0.228, skill +0.057/+0.002, Sharpe 0.973/0.954, PF 5.91/6.28, max DD -13.22%/-6.83%, contained trades 17/8. Summary trade statistics exclude partition-crossing trades; native entry-period attribution had included TEST P&L in DEV PF. Selection is unchanged. Separate $5,000 whole-share paper replays use one $1,000 SPY slot and four cash slots for baseline and frozen winner. **Insufficient evidence; PF >2 requires review; DSR ~0.47; no promotion**. Beats S069 rotation on DEV by 40.11 percentage points but trails it on TEST by 21.61 points, and trails SMA200 timing on both splits. Nineteen fixed external asset controls, including five untuned coins, are reported separately and in portfolios; EURUSD/USDJPY/standalone silver are explicitly blocked. Outputs: `results/iterated_strats/s063_vix_ma_regime/` (`report.md`, `study_variant_summary.xlsx`, resizable/sortable/filterable `dashboard.html` (checkbox-select any variants to overlay their cumulative PnL curves with SPY/QQQ benchmarks, crosshair + tooltip, zoom/pan, DEV/TEST split, log/%/drawdown views; shared renderer `tools/generate_html.py` and template `tools/dashboard_template.html`), per-variant/per-symbol trades and SVGs). The study-neutral Python API/JSON CLI and adapter contract are documented in [Dashboard generator](../dashboard_generator.md). Reproduce on a fresh output directory: `python tools/prepare_s063_data.py --output-dir <fresh-dir>`, then `python tools/iterate_s063.py --output-dir <fresh-dir> --phase dev` and `--phase report`, using the configured Windows interpreter.
-- implementation_results: Rust in `src/family7.rs` / `src/study.rs`, config `configs/s063_vix_ma_regime.yaml`. DELTA: the undecided middle state (MA20<MA50 with VIX not falling, or MAs equal) holds the prior regime (hysteresis baseline; `strict` variant re-tests the entry condition daily); VIX close is ffilled onto the panel calendar; cash risk-off earns 0 (BIL/SHY/IEF/TLT rotation are variants); the VIX<VIX[t-5] clause gates (re)entry only, not ongoing holds. Baseline (SPY, next_open): DEV 30 trades, +0.619 log, skill -0.037, Sharpe 0.84, win 70%; TEST 10, +0.335, skill +0.070, Sharpe 1.57 — DECAYED and insufficient evidence (<100/<30 trades). Dev-selected `ma20_100_fall0` (MA20/100, no falling clause): DEV 26, +0.520, skill +0.133, Sharpe 0.68; TEST 6, +0.298, skill +0.043, Sharpe 1.25. Incremental vs SMA200 timing (`vix_vs_sma200_incremental.csv`): 57-67% regime agreement, beta ~0.43-0.56, alpha +0.0001-0.0002/day — correlated but not redundant; still below SMA200 timing on dev/test totals. Reproduce: `cargo run --release -- --strategy s063_vix_ma_regime --variant ma5_50,ma10_50,ma30_50,ma20_100,ma20_150,ma20_200,ma10_100,ma50_200,fall0,fall3,fall10,fall21,strict,strict_fall0,strict_ma10_50,qqq,iwm,dia,bil,shy,ief,tlt,sma200_gate,sma100_gate,cap25,cap30,cap35,vix3m,vix9d,close,cost05,cost2,cost5,ma10_50_fall0,ma20_100_fall0,bil_sma200,qqq_bil,strict_bil`
+- implementation_results: Rust in `src/family7.rs` / `src/study.rs`, config `configs/s063_vix_ma_regime.yaml`. DELTA: the undecided middle state (MA20<MA50 with VIX not falling, or MAs equal) holds the prior regime (hysteresis baseline; `strict` variant re-tests the entry condition daily); VIX close is ffilled onto the panel calendar; cash risk-off earns 0 (BIL/SHY/IEF/TLT rotation are variants); the VIX<VIX[t-5] clause gates (re)entry only, not ongoing holds. Baseline (SPY, next_open): DEV 30 trades, +0.619 log, skill -0.037, Sharpe 0.84, win 70%; TEST 10, +0.335, skill +0.070, Sharpe 1.57 — DECAYED and insufficient evidence (<100/<30 trades). Dev-selected `ma20_100_fall0` (MA20/100, no falling clause): DEV 26, +0.520, skill +0.133, Sharpe 0.68; TEST 6, +0.298, skill +0.043, Sharpe 1.25. Incremental vs SMA200 timing (`vix_vs_sma200_incremental.csv`): 57-67% regime agreement, beta ~0.43-0.56, alpha +0.0001-0.0002/day — correlated but not redundant; still below SMA200 timing on dev/test totals. Reproduce: `cargo run --release --bin deepthrust -- --strategy s063_vix_ma_regime --variant ma5_50,ma10_50,ma30_50,ma20_100,ma20_150,ma20_200,ma10_100,ma50_200,fall0,fall3,fall10,fall21,strict,strict_fall0,strict_ma10_50,qqq,iwm,dia,bil,shy,ief,tlt,sma200_gate,sma100_gate,cap25,cap30,cap35,vix3m,vix9d,close,cost05,cost2,cost5,ma10_50_fall0,ma20_100_fall0,bil_sma200,qqq_bil,strict_bil`
 - review: DEMOTE | source GENERIC
+
+#### S063 iteration control reproduction
+
+The control grid includes EMA, volume, price-seeded VIDYA, the ChartPrime Volumatic
+Trend comparison, HMM/Markov weight sizing, close-triggered trailing exits, and
+short/long-short positions. These are not full TradingView graphical indicators.
+
+The strategy engine is Rust. The Python study tools prepare separate validated
+raw/TR/action snapshots, record discrepancies and blocked assets, orchestrate the
+Rust engine, select on five forward DEV folds, and produce the control-study
+workbook, trade logs, SVGs and interactive HTML. `requirements-data.txt` pins
+their Python dependencies, including `openpyxl`, `PyYAML` and `scipy`.
+
+From the repository root, use a fresh study directory:
+
+```powershell
+# Prepare and validate the study inputs.
+& 'C:\data\envs\trading_framework\Scripts\python.exe' -B tools\prepare_s063_data.py --output-dir 'C:\data\trading\deepthrust\results\iterated_strats\s063_vix_ma_regime_reproduce'
+# Select the control on DEV only.
+& 'C:\data\envs\trading_framework\Scripts\python.exe' -B tools\iterate_s063.py --output-dir 'C:\data\trading\deepthrust\results\iterated_strats\s063_vix_ma_regime_reproduce' --phase dev
+# Report TEST and the frozen external controls after selection.
+& 'C:\data\envs\trading_framework\Scripts\python.exe' -B tools\iterate_s063.py --output-dir 'C:\data\trading\deepthrust\results\iterated_strats\s063_vix_ma_regime_reproduce' --phase report
+```
+
+Completed outputs can be regenerated with `--phase report` without rerunning the
+engine. DEV reselection after opening TEST is rejected. Index controls are
+excluded from tradable portfolio aggregates. The paper replay keeps four of its
+five $1,000 slots in cash. Summary trade statistics exclude partition-crossing
+trades; native engine files retain entry-period attribution.
 
 ### S064 | Hurst Exponent Regime Switch
 - family: volatility regime
@@ -1661,7 +1795,7 @@ variant description, and corresponding SVG; see the [shared dashboard guide](../
 - data_needs: ETF total-return daily series (DP-ETF)
 - rust_status: IMPLEMENTED
 - implementation_results: Rust in `src/family7.rs` / `src/study.rs`, config `configs/s064_hurst_regime.yaml`; weekly Hurst gate on the trailing 504 log returns (variance horizons 1-64 days, 200 moving-block-bootstrap resamples of 21 sessions, 95% CI - block size/CI level unspecified in the source); CI<0.5 -> S001 RSI(2)<10/SMA200/SMA5 leg, CI>0.5 -> S036 Donchian 20/10 leg (last-winner skip + 2N stop evaluated on the close = DELTA), else cash; regime switches flatten positions. 15-ETF TR book, 5 bps/side, next_open primary; dev < 2024-01-01 <= test. Baseline is mostly cash as the notes predict (~3% MR weeks, 0 trend weeks): DEV 13 trades, +0.017 log, skill +0.067, Sharpe 0.09; TEST 6, -0.007, skill -0.005 -> `insufficient evidence`, DECAYED. Dev-selected `neutral_hold_ride` (only >=100-dev-trade variant with positive dev skill): DEV 272 trades, +0.075 log, skill +0.087, Sharpe 0.18; TEST 370, +0.215 log, skill -0.071, Sharpe 0.85, PF 1.49 -> DECAYED.
-  Reproduce: `cargo run --release -- --strategy s064_hurst_regime`; variants `cargo run --release -- --strategy s064_hurst_regime --variant bands,static,neutral_hold,ride,neutral_hold_ride,win252,win252_neutral` (52 named overlays registered).
+  Reproduce: `cargo run --release --bin deepthrust -- --strategy s064_hurst_regime`; variants `cargo run --release --bin deepthrust -- --strategy s064_hurst_regime --variant bands,static,neutral_hold,ride,neutral_hold_ride,win252,win252_neutral` (52 named overlays registered).
 - review: DEMOTE | source PARTIAL
 
 ### S065 | Realized-Vol Compression Breakout (compression cluster champion candidate)
@@ -1821,7 +1955,7 @@ variant description, and corresponding SVG; see the [shared dashboard guide](../
 
   Dev-selected winner `z25_zwin120` (86 dev trades: insufficient evidence) DECAYED on test; 22/41 variants DECAYED, null accepted per the demotion note.
 
-  Reproduce: `cargo run --release -- --strategy s072_gold_silver_ratio --variant z25_zwin120,qs_rsi`
+  Reproduce: `cargo run --release --bin deepthrust -- --strategy s072_gold_silver_ratio --variant z25_zwin120,qs_rsi`
 
 ### S073 | GDX/GDXJ Miners Spread
 - family: pairs and spreads
@@ -2101,7 +2235,7 @@ variant description, and corresponding SVG; see the [shared dashboard guide](../
   | baseline | +0.65 | -0.11 (p=0.73) | 0.60 | -35% | +0.31 | -0.09 (p=0.88) | 0.83 | -19% | 1,994 |
   | f100 | +0.91 | +0.14 (p=0.34) | 0.70 | -37% | +0.42 | +0.01 | 1.05 | -19% | 1,663 |
 
-  Reproduce: `cargo run --release -- --strategy s089_golden_cross_slope --variant f100,noslope`
+  Reproduce: `cargo run --release --bin deepthrust -- --strategy s089_golden_cross_slope --variant f100,noslope`
 
 ### S090 | KAMA Breakout
 - family: trend and pullback
@@ -2180,7 +2314,7 @@ variant description, and corresponding SVG; see the [shared dashboard guide](../
 - priority: P4
 - sources: [Quantified Strategies — 200 free backtested strategies](https://www.quantifiedstrategies.com/trading-strategies-free/)
 - notes: Compression cluster member (variant of S065), executed via band-close rather than stop orders. The Be The Puck squeeze rule (BandWidth at its lowest of 125 days, close above the upper band, exit below the 20-day average) beat buy-and-hold Sharpe on only 30/371, the worst of its breakout family. The unused '20-day Donchian confirmation' indicator is removed from the list.
-- implementation_results: Rust in `src/family9.rs` / `src/study.rs`, config `configs/s094_bollinger_squeeze.yaml`; BandWidth(20,2sd) percentile <= 0.10 of the trailing 120 sessions AND a close outside the bands -> signed equal-slot book (1/50 per trade; SPY/QQQ + liquid-top-500 stocks, 5/15 bps/side, 300 bps/yr borrow on shorts), mid-band-cross or 10-session exit, next_open primary + close upper bound. DELTA: stocks use `daily_10years_split` (the tr cache covers only ~1.4k names); no moc_proxy (no minute bars); bottom decile implemented as an inclusive-window percentile rank. Baseline (next_open): DEV 7371 trades, -0.866 log, skill -0.787, Sharpe -1.171, PF 0.886, win 41.3%; TEST 2728, -0.282, skill -0.245, Sharpe -1.196, PF 0.921, win 41.0%. Dev-selected of 40 registered variants: `mult30` (3sd bands) - DEV 552 trades, skill -0.007, Sharpe -0.093, PF 1.112; TEST 184, skill -0.038, Sharpe -0.834, PF 0.834. Every variant's dev skill <= 0: no net edge, consistent with the demotion note. `etf_only` flagged PF 2.1 on just 37 dev trades (insufficient evidence, noise). Reproduce: `cargo run --release -- --strategy s094_bollinger_squeeze --variant mult30`
+- implementation_results: Rust in `src/family9.rs` / `src/study.rs`, config `configs/s094_bollinger_squeeze.yaml`; BandWidth(20,2sd) percentile <= 0.10 of the trailing 120 sessions AND a close outside the bands -> signed equal-slot book (1/50 per trade; SPY/QQQ + liquid-top-500 stocks, 5/15 bps/side, 300 bps/yr borrow on shorts), mid-band-cross or 10-session exit, next_open primary + close upper bound. DELTA: stocks use `daily_10years_split` (the tr cache covers only ~1.4k names); no moc_proxy (no minute bars); bottom decile implemented as an inclusive-window percentile rank. Baseline (next_open): DEV 7371 trades, -0.866 log, skill -0.787, Sharpe -1.171, PF 0.886, win 41.3%; TEST 2728, -0.282, skill -0.245, Sharpe -1.196, PF 0.921, win 41.0%. Dev-selected of 40 registered variants: `mult30` (3sd bands) - DEV 552 trades, skill -0.007, Sharpe -0.093, PF 1.112; TEST 184, skill -0.038, Sharpe -0.834, PF 0.834. Every variant's dev skill <= 0: no net edge, consistent with the demotion note. `etf_only` flagged PF 2.1 on just 37 dev trades (insufficient evidence, noise). Reproduce: `cargo run --release --bin deepthrust -- --strategy s094_bollinger_squeeze --variant mult30`
 - data_needs: ETF daily bars (DP-ETF); daily_10years (D1)
 - review: DEMOTE | source GENERIC
 
@@ -2451,3 +2585,55 @@ variant description, and corresponding SVG; see the [shared dashboard guide](../
 **Practitioner sites:** [Quantified Strategies](https://www.quantifiedstrategies.com/trading-strategies-free/) (many), [Quantpedia sector momentum](https://quantpedia.com/strategies/sector-momentum-rotational-system) (S042), [PortfoliosLab](https://portfolioslab.com/strategies/momentum-rotation) (S043, S102, S103), [Trading Garden](https://trading-garden.com/sp500-trading-strategies.html) (S032, S033, S047), [Validea](https://www.validea.com/sector-rotation-momentum-portfolio) (S048), [Kagels Turtle rules](https://kagels-trading.com/blog/turtle-trading/) (S036, S051, S091), [Fractiz NR7](https://www.fractiz.com/strategies/nr7-inside-breakout/) (S038), [Validated Strategies NR7](https://validatedstrategies.com/strategy/nr7-xauusd) (S038), [Kvants volume breakout](https://studio.kvants.ai/blog/volume-breakout-strategy) (S040, S050), [Capital.com gap trading](https://capital.com/en-int/learn/trading-strategies/gap-trading) (S018, S019, S026), [Schaeffer's VXV](https://www.schaeffersresearch.com/content/analysis/2015/12/03/another-way-to-trade-volatility) (S062), [Papers With Backtest](https://paperswithbacktest.com/strategies/using-vix-to-trade-spy-and-sp-500) (S061, S063, S010, S046), [BestFolio Reddit strategy](https://bestfolio.app/strategies/buy-the-dip) (S069, S070), [Earnings Whispers](https://www.earningswhispers.com/about-score) (S053, S054), [StockCharts pre-holiday](https://chartschool.stockcharts.com/table-of-contents/trading-strategies-and-models/trading-strategies/the-pre-holiday-effect) (S080), [phuazz breadth thrust](https://github.com/phuazz/breadth-thrust-etf) (S066, S067), [Springer ETF pairs](https://link.springer.com/article/10.1057/s41260-025-00416-0) (S071, S075, S076, S077), [Quantified Strategies gold/silver](https://www.quantifiedstrategies.com/gold-silver-chart-ratio-strategy/) (S072, S073), [Quantified Strategies 3-days-down](https://quantifiedstrategies.substack.com/p/3-days-down-overnight-trading-strategy-942) (S009), [TradingView 3-bar reversal](https://br.tradingview.com/script/IPLkvrzq-3-Bar-Reversal-Pattern-Strategy-Backtest/) (S096), [YouTube KAMA](https://www.youtube.com/watch?v=w0oVbDRMmEE) (S090), [Investopedia Donchian](https://www.investopedia.com/terms/d/donchianchannels.asp) (S036).
 
 **Caveats carried through the catalog:** NR7 compression breakout is a falsification test (Fractiz sample runs show PF 1.04-1.39 with ~40% drawdowns; the Validated Strategies gold page is a 404 so its PF 0.64 claim is unverifiable) (S038); Chan's short-on-gap mirror was profitable pre-cost in the l3a0 reproduction (APR 12.2%, Sharpe 1.79) but did not match the published 46%/1.27 (S016); the earnings-eve delta rule (S020) is a documented null benchmark and is dropped; LLM strategies cannot be cleanly backtested over long windows without timestamped news archives and frozen models (S056-S058, S060; S057 forward test only); close-based entries cannot be traded with certainty at that close (see the three fill models); the Borsa paper's multi-factor blend produced no alpha vs a volatility-matched equal-weight benchmark (S045); BestFolio's 3x-leveraged regime switch carries a -76.2% worst drawdown in simulated history, so only real TQQQ history with an exposure cap is used (S070).
+
+
+### Markov regime layer
+
+`src/markov.rs` ports the observable Markov chain from `markov-hedge-fund-method` (Roan/@RohOnChain):
+each bar is labelled Bear/Sideways/Bull from a trailing `markov_window`-bar return beyond
+±`markov_threshold`, a 3x3 transition matrix is re-estimated walk-forward (no lookahead), and the
+signal `s(t) = P(next=Bull|state) - P(next=Bear|state)` drives either a standalone study or a
+cross-strategy risk overlay.
+
+Standalone validation study:
+
+```bash
+cargo run --release --bin deepthrust -- --strategy markov_regime
+cargo run --release --bin deepthrust -- --strategy markov_regime --variant w60,qqq_w40,long_short
+```
+
+`markov_position` is `long_flat` (default), `long_short`, or `conviction` (weight = clamped signal).
+
+Risk overlay on any registered strategy via config fields (variant overlays work too —
+`mk_ge: {markov_mode: gate,exit}`): `markov_mode` is a comma list of `gate` (veto entries/adds while
+risk-off), `exit` (force `exit_now`), `size` (rescale `trade_weights` by `markov_blend_form`
+tilt|mix|conf). `markov_source` is `symbol` (per-symbol chain, default), `benchmark`, `universe`,
+`breadth` (label the daily bear-fraction of the universe), or a `markov_symbol` override.
+`markov_regime` strict|hysteresis uses `markov_enter`/`markov_exit` as the on/off band;
+`markov_warmup` pass|block covers the `markov_min_train` (252) warm-up.
+
+Chain tuning levers: `markov_vol_window`+`markov_vol_mult` replace the fixed `markov_threshold` with
+a per-symbol vol-scaled cutoff (`mult * stdev(daily rets) * sqrt(window)`); `markov_commit` requires
+N consecutive labels before a state change; `markov_decay` (<1) recency-weights transition counts;
+`markov_shrink` blends per-symbol matrices toward the pooled-universe matrix (Dirichlet prior);
+`markov_horizon` raises the signal to an n-step `P^n` forecast; `markov_signal_mode` is `spread`
+(default) or `bear_rel` (stationary-relative bear excess). Overlay runs write
+`<variant>__markov_summary.csv` (regime mix, persistence, stationary mix, risk-off share, flips).
+`tradable`/`pool` are never modified.
+
+`markov_model: hmm` swaps the observable chain for a Gaussian-emission HMM (`src/hmm.rs`, port of
+`docs/strategies/markov/markov_regime_models.py`): six OHLCV features (log return, realized vol,
+normalized ATR, log volume change, rolling skew, MA spread) standardized on each train window;
+Baum-Welch EM (`hmm_states`, `hmm_restarts`, `hmm_max_iter`/`hmm_tol`/`hmm_min_iter`,
+`hmm_cov_floor`, `hmm_covariance: diagonal|full` (default `diagonal`, full covariance
+models cross-feature correlations), `hmm_trans_prior`) refits every `hmm_refit_every` bars on an expanding or
+`hmm_train_window` rolling window; between refits the frozen model filters causally. Hidden states
+are ordered by weighted mean return into Bear/Sideways/Bull; `hmm_probs` picks the filtered
+(default) or predicted distribution for the same spread/bear_rel signal, so `markov_source`,
+`markov_mode`, `markov_horizon`, and `markov_position` all carry over (`breadth` stays chain-only;
+the chain labeling/counting levers are ignored with a warning). Overlay runs additionally write
+`<variant>__hmm_fits.csv` (per-refit loglik, EM iterations, convergence, state occupancy).
+Standalone study: `hmm_regime` (`configs/hmm_regime.yaml`).
+Set `hmm_pca_components` to a positive count to fit unwhitened PCA on each scaled
+training window; `0` (default) disables PCA. Run `scripts\run_hmm_pca.bat` for
+the configured PCA experiment matrix and its DEV-selected report.

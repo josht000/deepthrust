@@ -110,7 +110,8 @@ That distinction will matter considerably when integrating regime probabilities 
   trades. `refit5` is the next-best dev with the largest test skill (+0.061, 12 trades). Full
   46-variant matrix in `results/hmm_regime/variants_comparison.csv`. Reproduce:
   `cargo run --release --bin deepthrust -- --strategy hmm_regime --variant <names>` (~50s/variant,
-  38m for all 46).
+  38m for all 46). Use `--variants all` instead of `--variant <names>` to run every variant
+  currently configured, plus the baseline; the current set may differ from the recorded matrix.
 - Not yet ported: MS-AR, MS-GARCH, TVTP-HMM. When ported, each should emit the filtered/predicted
   probability rows the overlay consumes.
 

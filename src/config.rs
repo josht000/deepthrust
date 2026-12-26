@@ -1902,6 +1902,41 @@ pub struct Cli {
     pub symbols: Option<String>,
 }
 
+fn read_config_document(strategy: &str, path: Option<&str>) -> Result<Mapping, String> {
+    let default = format!("configs/{strategy}.yaml");
+    let path = path.unwrap_or(&default);
+    let text = std::fs::read_to_string(Path::new(path))
+        .map_err(|e| format!("cannot read config {path}: {e}"))?;
+    serde_yaml::from_str(&text).map_err(|e| format!("bad yaml in {path}: {e}"))
+}
+
+/// List configured variant overlays in YAML order.
+pub fn variant_names(strategy: &str, path: Option<&str>) -> Result<Vec<String>, String> {
+    let doc = read_config_document(strategy, path)?;
+    let variants = match doc.get("variants") {
+        None | Some(Value::Null) => return Ok(Vec::new()),
+        Some(value) => value
+            .as_mapping()
+            .ok_or("config variants must be a mapping")?,
+    };
+    variants
+        .iter()
+        .map(|(key, value)| {
+            let name = key
+                .as_str()
+                .filter(|name| !name.trim().is_empty())
+                .ok_or("config variant names must be nonempty strings")?;
+            if name == "baseline" {
+                return Err("baseline is reserved and cannot be a variant overlay".into());
+            }
+            if !value.is_mapping() {
+                return Err(format!("config variant {name:?} must be a mapping"));
+            }
+            Ok(name.to_string())
+        })
+        .collect()
+}
+
 /// Load one strategy config.
 pub fn load_config(
     strategy: &str,
@@ -1911,10 +1946,7 @@ pub fn load_config(
 ) -> Result<Config, String> {
     let default = format!("configs/{strategy}.yaml");
     let path = path.unwrap_or(&default);
-    let text = std::fs::read_to_string(Path::new(path))
-        .map_err(|e| format!("cannot read config {path}: {e}"))?;
-    let mut doc: Mapping =
-        serde_yaml::from_str(&text).map_err(|e| format!("bad yaml in {path}: {e}"))?;
+    let mut doc = read_config_document(strategy, Some(path))?;
     let variants = doc
         .remove("variants")
         .and_then(|v| v.as_mapping().cloned())
@@ -2054,6 +2086,32 @@ mod tests {
         Cli {
             data_dir: None,
             symbols: None,
+        }
+    }
+
+    #[test]
+    fn variant_names_includes_literal_all_and_handles_empty_configs() {
+        let path = write_config("list_variants", "variants:\n  first: {}\n  all: {}\n");
+        assert_eq!(
+            variant_names("unused", Some(path.to_str().unwrap())).unwrap(),
+            vec!["first", "all"]
+        );
+        let empty = write_config("list_empty_variants", "symbols: SPY\n");
+        assert!(variant_names("unused", Some(empty.to_str().unwrap()))
+            .unwrap()
+            .is_empty());
+    }
+
+    #[test]
+    fn variant_names_rejects_malformed_overlays() {
+        for (case, yaml) in [
+            ("invalid_variants", "variants: [one, two]\n"),
+            ("invalid_name", "variants:\n  42: {}\n"),
+            ("reserved_name", "variants:\n  baseline: {}\n"),
+            ("invalid_overlay", "variants:\n  first: nope\n"),
+        ] {
+            let path = write_config(case, yaml);
+            assert!(variant_names("unused", Some(path.to_str().unwrap())).is_err());
         }
     }
 

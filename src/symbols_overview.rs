@@ -52,6 +52,14 @@ pub struct Overview {
     pub variants: Vec<VariantSeries>,
 }
 
+struct Tile<'a> {
+    reference: &'a SymbolSeries,
+    selected: &'a SymbolSeries,
+    selected_name: &'a str,
+    has_baseline: bool,
+    same_variant: bool,
+}
+
 fn cumulative_log(returns: &[f64]) -> Vec<f64> {
     let mut total = 0.0;
     returns
@@ -109,55 +117,74 @@ impl Overview {
         if self.dates.len() < 2 {
             return Err("symbol overview needs at least two sessions".into());
         }
-        let Some(reference) = self
+        if self.variants.is_empty() {
+            return Err("symbol overview has no reference variant".into());
+        }
+        let names: BTreeSet<&str> = self
             .variants
             .iter()
-            .find(|v| v.name == "baseline")
-            .or(self.variants.first())
-        else {
-            return Err("symbol overview has no reference variant".into());
-        };
-        let mut symbols: Vec<&SymbolSeries> = reference.symbols.iter().collect();
-        if symbols.len() > MAX_TILES {
-            let mut ranked = symbols.clone();
-            ranked.sort_by(|a, b| a.stats.dev_excess.total_cmp(&b.stats.dev_excess));
-            let mut keep: BTreeSet<&str> = BTreeSet::new();
-            for s in ranked.iter().take(MAX_TILES / 2) {
-                keep.insert(&s.symbol);
-            }
-            for s in ranked.iter().rev().take(MAX_TILES / 2) {
-                keep.insert(&s.symbol);
-            }
-            symbols.retain(|s| keep.contains(s.symbol.as_str()));
-            symbols.sort_by(|a, b| {
-                b.stats
-                    .dev_excess
-                    .total_cmp(&a.stats.dev_excess)
-                    .then_with(|| a.symbol.cmp(&b.symbol))
+            .flat_map(|variant| variant.symbols.iter().map(|symbol| symbol.symbol.as_str()))
+            .collect();
+        let mut tiles = Vec::with_capacity(names.len());
+        for name in names {
+            let baseline = self
+                .variants
+                .iter()
+                .find(|variant| variant.name == "baseline")
+                .and_then(|variant| variant.symbols.iter().find(|symbol| symbol.symbol == name));
+            let selected_variant = self
+                .variants
+                .iter()
+                .filter(|variant| variant.name != "baseline" && variant.dev_skill.is_finite())
+                .filter(|variant| variant.symbols.iter().any(|symbol| symbol.symbol == name))
+                .max_by(|a, b| a.dev_skill.total_cmp(&b.dev_skill))
+                .or_else(|| {
+                    self.variants
+                        .iter()
+                        .find(|variant| variant.symbols.iter().any(|symbol| symbol.symbol == name))
+                })
+                .ok_or_else(|| format!("no overview variant for {name}"))?;
+            let selected = selected_variant
+                .symbols
+                .iter()
+                .find(|symbol| symbol.symbol == name)
+                .ok_or_else(|| format!("no overview series for {name}"))?;
+            tiles.push(Tile {
+                reference: baseline.unwrap_or(selected),
+                selected,
+                selected_name: &selected_variant.name,
+                has_baseline: baseline.is_some(),
+                same_variant: baseline.is_none() || selected_variant.name == "baseline",
             });
         }
-        let selected = self
-            .variants
-            .iter()
-            .filter(|variant| variant.name != "baseline")
-            .filter(|variant| variant.dev_skill.is_finite())
-            .max_by(|a, b| a.dev_skill.total_cmp(&b.dev_skill))
-            .unwrap_or(reference);
+        if tiles.len() > MAX_TILES {
+            tiles.sort_by(|a, b| {
+                a.reference
+                    .stats
+                    .dev_excess
+                    .total_cmp(&b.reference.stats.dev_excess)
+                    .then_with(|| a.reference.symbol.cmp(&b.reference.symbol))
+            });
+            let mut ranked = tiles.split_off(tiles.len() - MAX_TILES / 2);
+            tiles.truncate(MAX_TILES / 2);
+            tiles.append(&mut ranked);
+            tiles.sort_by(|a, b| {
+                b.reference
+                    .stats
+                    .dev_excess
+                    .total_cmp(&a.reference.stats.dev_excess)
+                    .then_with(|| a.reference.symbol.cmp(&b.reference.symbol))
+            });
+        }
         let mut extent = Vec::new();
-        for symbol in &symbols {
-            for variant in [reference, selected] {
-                if let Some(series) = variant
-                    .symbols
-                    .iter()
-                    .find(|series| series.symbol == symbol.symbol)
-                {
-                    extent.extend(cumulative_log(&series.strategy_r));
-                    if let Some(benchmark) = &series.benchmark_r {
-                        extent.extend(cumulative_log(benchmark));
-                    }
+        for tile in &tiles {
+            for series in [tile.reference, tile.selected] {
+                extent.extend(cumulative_log(&series.strategy_r));
+                if let Some(benchmark) = &series.benchmark_r {
+                    extent.extend(cumulative_log(benchmark));
                 }
             }
-            extent.extend(cumulative_log(&symbol.buy_hold_r));
+            extent.extend(cumulative_log(&tile.reference.buy_hold_r));
         }
         let low = extent.iter().copied().fold(f64::INFINITY, f64::min);
         let high = extent.iter().copied().fold(f64::NEG_INFINITY, f64::max);
@@ -166,21 +193,20 @@ impl Overview {
         } else {
             (low - 0.1, high + 0.1)
         };
-        let rows = symbols.len().div_ceil(5).max(1);
+        let rows = tiles.len().div_ceil(5).max(1);
         let height = (rows as u32 * TILE_H + 100).max(TILE_H + 100);
         let root = SVGBackend::new(path, (WIDTH, height)).into_drawing_area();
         root.fill(&WHITE).map_err(|e| e.to_string())?;
         root.draw(&Text::new(
-            "Per-symbol returns | thick = baseline, green = best dev variant, dashed = symbol buy-and-hold, orange = benchmark",
+            "Per-symbol returns | blue = baseline or selected if absent, green = best matching dev variant, dashed = symbol buy-and-hold, orange = benchmark",
             (18, 24),
             ("sans-serif", 19).into_font(),
         ))
         .map_err(|e| e.to_string())?;
         root.draw(&Text::new(
             format!(
-                "dev < {}; selected variant on dev only: {}",
-                self.dates[self.split_row.min(self.dates.len() - 1)],
-                selected.name
+                "dev < {}; each symbol uses the best DEV-skill variant that contains it",
+                self.dates[self.split_row.min(self.dates.len() - 1)]
             ),
             (18, 51),
             ("sans-serif", 15).into_font().color(&RGBColor(90, 90, 90)),
@@ -188,27 +214,15 @@ impl Overview {
         .map_err(|e| e.to_string())?;
         let (_, grid) = root.split_vertically(65);
         let areas = grid.split_evenly((rows, 5));
-        for (area, reference_symbol) in areas.iter().zip(symbols) {
-            let Some(baseline) = reference
-                .symbols
-                .iter()
-                .find(|s| s.symbol == reference_symbol.symbol)
-            else {
-                continue;
-            };
-            let Some(variant_symbol) = selected
-                .symbols
-                .iter()
-                .find(|s| s.symbol == reference_symbol.symbol)
-            else {
-                continue;
-            };
+        for (area, tile) in areas.iter().zip(tiles) {
             draw_tile(
                 area,
                 self,
-                baseline,
-                variant_symbol,
-                selected.name == reference.name,
+                tile.reference,
+                tile.selected,
+                tile.selected_name,
+                tile.has_baseline,
+                tile.same_variant,
                 (low, high),
             )?;
         }
@@ -221,6 +235,8 @@ fn draw_tile(
     overview: &Overview,
     baseline: &SymbolSeries,
     selected: &SymbolSeries,
+    selected_name: &str,
+    has_baseline: bool,
     same_variant: bool,
     y_range: (f64, f64),
 ) -> Result<(), String> {
@@ -237,7 +253,13 @@ fn draw_tile(
     let mut chart = ChartBuilder::on(&plot_area)
         .margin(7)
         .caption(
-            format!("{} [{}]", baseline.symbol, baseline.source),
+            format!(
+                "{} [{}] · {}{}",
+                baseline.symbol,
+                baseline.source,
+                selected_name,
+                if has_baseline { "" } else { " (no baseline)" }
+            ),
             ("sans-serif", 16),
         )
         .x_label_area_size(25)
@@ -290,8 +312,14 @@ fn draw_tile(
     let dev = &baseline.stats;
     let test = &selected.stats;
     let line1 = format!(
-        "base dev/test log {:+.2}/{:+.2} | PF {:.2}/{:.2} | n {}/{}",
-        dev.dev_total, dev.test_total, dev.dev_pf, dev.test_pf, dev.dev_trades, dev.test_trades
+        "{} dev/test log {:+.2}/{:+.2} | PF {:.2}/{:.2} | n {}/{}",
+        if has_baseline { "base" } else { "selected" },
+        dev.dev_total,
+        dev.test_total,
+        dev.dev_pf,
+        dev.test_pf,
+        dev.dev_trades,
+        dev.test_trades
     );
     let line2 = format!(
         "{} dev/test excess {:+.2}/{:+.2} | Sharpe {:.2}/{:.2}",
@@ -302,7 +330,7 @@ fn draw_tile(
         test.test_sharpe
     );
     let line3 = format!(
-        "maxDD base {:+.1}/{:+.1}% | best {:+.1}/{:+.1}%",
+        "maxDD ref {:+.1}/{:+.1}% | selected {:+.1}/{:+.1}%",
         dev.dev_max_dd * 100.0,
         dev.test_max_dd * 100.0,
         test.dev_max_dd * 100.0,
@@ -395,4 +423,86 @@ fn draw_line<DB: DrawingBackend>(
             PathElement::new(vec![(x, y), (x + 15, y)], color.stroke_width(width))
         });
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn series(symbol: &str) -> SymbolSeries {
+        SymbolSeries {
+            symbol: symbol.into(),
+            source: "etfs".into(),
+            strategy_r: vec![0.0, 0.01],
+            buy_hold_r: vec![0.0, 0.02],
+            benchmark_r: None,
+            stats: SymbolStats {
+                dev_total: 0.0,
+                test_total: 0.01,
+                dev_excess: 0.0,
+                test_excess: 0.0,
+                dev_sharpe: 0.0,
+                test_sharpe: 0.0,
+                dev_pf: 1.0,
+                test_pf: 1.0,
+                dev_trades: 1,
+                test_trades: 1,
+                dev_win_pct: 100.0,
+                test_win_pct: 100.0,
+                dev_max_dd: 0.0,
+                test_max_dd: 0.0,
+                flags: String::new(),
+            },
+        }
+    }
+
+    #[test]
+    fn overview_includes_variant_only_symbols_and_selects_per_symbol() {
+        let mut overview = Overview {
+            dates: vec![
+                NaiveDate::from_ymd_opt(2023, 12, 29).unwrap(),
+                NaiveDate::from_ymd_opt(2024, 1, 2).unwrap(),
+            ],
+            split_row: 1,
+            variants: vec![
+                VariantSeries {
+                    name: "baseline".into(),
+                    dev_skill: 0.0,
+                    symbols: vec![series("SPY")],
+                },
+                VariantSeries {
+                    name: "iwm".into(),
+                    dev_skill: 2.0,
+                    symbols: vec![series("IWM")],
+                },
+                VariantSeries {
+                    name: "sma50".into(),
+                    dev_skill: 1.0,
+                    symbols: vec![series("SPY")],
+                },
+                VariantSeries {
+                    name: "qqq".into(),
+                    dev_skill: 1.5,
+                    symbols: vec![series("QQQ")],
+                },
+            ],
+        };
+        let path = std::env::temp_dir().join(format!(
+            "deepthrust_symbol_overview_{}.svg",
+            std::process::id()
+        ));
+        overview.write_svg(&path).unwrap();
+        let svg = std::fs::read_to_string(&path).unwrap();
+        assert!(svg.contains("SPY [etfs] · sma50"));
+        assert!(svg.contains("IWM [etfs] · iwm (no baseline)"));
+        assert!(svg.contains("QQQ [etfs] · qqq (no baseline)"));
+
+        overview.variants.pop();
+        overview.variants.pop();
+        overview.write_svg(&path).unwrap();
+        let svg = std::fs::read_to_string(&path).unwrap();
+        assert!(svg.contains("SPY [etfs] · baseline"));
+        assert!(svg.contains("IWM [etfs] · iwm (no baseline)"));
+        std::fs::remove_file(path).unwrap();
+    }
 }
