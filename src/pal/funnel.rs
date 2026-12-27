@@ -765,9 +765,17 @@ pub fn run_funnel(
     }
 
     let groups_vec: Vec<(&DetKey, &Vec<usize>)> = groups.iter().collect();
-    let n_workers = std::thread::available_parallelism()
-        .map(|n| n.get().saturating_sub(2).clamp(1, 14))
-        .unwrap_or(4);
+    // Each worker holds its own event stream (millions of events on 1m keys);
+    // PAL_FUNNEL_THREADS caps the workers when memory is short.
+    let n_workers = std::env::var("PAL_FUNNEL_THREADS")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+        .filter(|&n| n > 0)
+        .unwrap_or_else(|| {
+            std::thread::available_parallelism()
+                .map(|n| n.get().saturating_sub(2).clamp(1, 14))
+                .unwrap_or(4)
+        });
     let done = std::sync::atomic::AtomicUsize::new(0);
     let n_s4 = std::sync::atomic::AtomicUsize::new(0);
     let versions_ref = &versions;

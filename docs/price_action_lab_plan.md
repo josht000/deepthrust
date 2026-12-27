@@ -88,7 +88,8 @@ src/pal/
 CLI (`pal`): `ingest | audit | seal | guard-test | charts | rulebook |
 engine-check | behavior | funnel | final-test | dash`. Every subcommand writes
 its outputs under `results/pal/` and appends what it did to `decisions.md`
-where a decision was made.
+where a decision was made. `funnel` uses up to 14 threads; set
+`PAL_FUNNEL_THREADS` (e.g. 6) if it runs out of memory on a 32 GB machine.
 
 ## Key design: detection vs execution split
 
