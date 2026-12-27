@@ -1,28 +1,48 @@
 # JJ Simon NQ futures fair-price reversal and continuation findings
 
-## Current decision · New York BOS only
+## Recovered New York VWAP candidate
 
-**Keep 100/200 ticks (25/50 points).** No selected momentum filter beat this benchmark on the later dates. Pass rates below average Alpha Zero, TPT Classic and TradeDay Quick Pay.
+The highest average full-year evaluation pass rate in the recovered VWAP grid comes from **BOS + a 75% outward candle body + rolling 60-minute VWAP distance strictly above 15 NQ points**, with a 90-tick stop and 270-tick target. This is a candidate for prospective testing, not an independently validated winner.
 
-| Setup | First 172 sessions | Last 86 | Full 258 |
-|---|---:|---:|---:|
-| Plain BOS 100/200 | 9.41% | **26.84%** | 14.46% |
-| ≥75% outward candle body 100/200 | 12.27% | **26.84%** | 16.33% |
-| Development winner, ≥75% body 90/270 | 25.97% | 10.82% | 20.35% |
+| 90/270 setup | Alpha Zero | TPT Classic | TradeDay Quick Pay | Mean | Trades | Net winners |
+|---|---:|---:|---:|---:|---:|---:|
+| BOS + body | 28.92% | 28.92% | 6.83% | 21.55% | 209 | 32.54% |
+| BOS + body + CME VWAP >10 | 30.92% | 30.92% | 5.62% | 22.49% | 193 | 34.20% |
+| BOS + body + rolling VWAP >15 | **34.94%** | **34.94%** | 6.02% | **25.30%** | 197 | 34.52% |
 
-Anchor at 08:30 ET. Take the first three-bar swing break back toward the anchor, entering one NQ at the next minute open with one tick adverse slippage. Require room to the anchor. Allow entry-minute exits, one tick through target, stop first on ties. Flat by 11:00. Stop the evaluation on pass, breach or day 10.
+Anchor at the 08:30 ET open. Take the first qualifying break of a confirmed three-bar swing back toward the anchor. Search the active excursion for a positive outward body covering at least 75% of its candle range, excluding the BOS candle. Measure VWAP distance on that completed BOS candle using 60 bars including premarket; enter one NQ at the next open with adverse slippage. Require room to the anchor. Allow entry-minute exits, require one tick beyond target and fill the stop first on ties. Close by 11:00 ET.
 
-### Reproduce offline
+Treat a trade as eligible whenever remaining drawdown is positive, even if its full stop exceeds the remaining cushion. Touching the account floor breaches the evaluation; the TradeDay model conservatively assumes each trade's peak precedes its trough. Count flat days toward the ten-session deadline. The VWAP candidate passed 87/249 starts for Alpha and TPT (33 by day five, 76 breaches, 86 timeouts, median six sessions) and 15/249 for TradeDay (2 by day five, 133 breaches, 101 timeouts, median seven).
 
-From DeepThrust with Rust, NumPy and pandas installed, run
+### Funding costs
 
-```sh
-cargo test --locked --bin jj_eval --bin jj_momentum
-cargo run --locked --bin jj_momentum
-python tools/jj_momentum_report.py
-```
+| Firm | Initial fee | Breach reset | Activation | Expected acquisition cost | 200-path mean |
+|---|---:|---:|---:|---:|---:|
+| Alpha Zero | $169 | $149 | $0 | $466.22 | $512.695 |
+| TPT Classic | $170 | $99 | $130 | $554.53 | $593.575 |
 
-Use the checked-in private archive. No API key or download needed. Expect 912 configurations, 233 benchmark trades and 108 passes across 747 overlapping firm starts. Later starts passed 62/231. Dates were previously explored, so this is an internal check only.
+The model buys a new evaluation after a timeout, resets after a breach, and pays activation once. It treats retries as independent draws from overlapping historical outcomes. It excludes promotions, subscriptions and funded payouts.
+
+### Research diagnostics
+
+| Rolling VWAP >15 (90/270) | Trades | Win rate | Profit factor | Sharpe | Net points | Trend | Random side | Bias | Residual skill | Skill % |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| First 172 sessions (historical DEV slice) | 129 | 34.11% | 1.45 | 2.19 | 859.95 | -896.75 | -25.8 | 1,702.83 | 53.87 | 6.26% |
+| Last 86 sessions (reused check, not independent TEST) | 68 | 35.29% | 1.62 | 2.96 | 620.15 | -151.25 | -13.6 | 0.00 | 771.40 | 124.39% |
+
+Net P&L is measured on the unscaled one-contract strategy, not the account after pass/breach. The inherited decomposition compares each trade with long exposure over the same fill-to-exit price path and displays a commission-only random-side baseline separately. Residual skill is net minus trend and the DEV selection-bias estimate; it can exceed 100% with negative trend. The Sharpe estimates above 2 are historical: signal calculations pass the future-data invariance test, but full-year variant selection still rules out treating the later period as out-of-sample.
+
+### Historical monthly reselection
+
+Among seven pools, controls plus CME >10 led at 22.12% mean passes, compared with 21.52% for the expanded grid and 19.70% for controls. Each month selects per firm from the preceding three calendar months using only windows fully contained in the selection period. Scores use only ten-session windows fully contained in the following month (110 starts per firm across April-December). This measures a historical policy, not the future performance of the fixed rolling VWAP candidate.
+
+[912 momentum variants](../../../results/jj_positive/comparison.csv) · [560 reconstructed indicator variants](../../../results/jj_indicators/full.csv) · [3,376 VWAP variants](../../../results/jj_vwap/full.csv) · [Monthly scores](../../../results/jj_vwap/walk_forward.csv) · [NQ benchmark figure](../../../results/jj_vwap/cumulative_log_returns.svg) · [Funding paths](../../../results/jj_vwap/funding_paths.csv)
+
+**Reproduce:** [Offline commands and private input instructions](../../jj_eval_handoff.md#reproduce-offline). No API call or purchase is needed. Preserve the frozen candidate for a new-data test; do not retune on this year's results and call it a holdout.
+
+## Archived full-stop eligibility momentum study
+
+Under the original eligibility rule, the plain BOS 100/200 benchmark produced 233 trades and 108 passes across 747 starts. The later 86 sessions passed 62/231 starts; the DEV-selected 75% body 90/270 strategy did not improve that archived check.
 
 [Design](../../../results/jj_momentum/design.md) · [Firm results](../../../results/jj_momentum/firms.csv) · [Rankings](../../../results/jj_momentum/rankings.csv) · [Handoff](../../jj_eval_handoff.md)
 
@@ -316,4 +336,4 @@ Best stop/target in ticks per ratio, scanning 20–100 ticks in steps of 10. Sam
 | New York | 12.12% (100/150) | 16.16% (100/200) |
 | Combined | 10.27% (90/135) | 12.96% (70/140) |
 
-At identical 100/200 sizing, combined passed 9.93% versus New York 16.16%. The earlier New York 14.46% used 249 starts. Market fills at the open allow entry-minute targets one tick through, with stop priority. Four New York 100/200 targets filled on entry across 233 signals. [Results](../../../results/jj_eval/databento/global/bos_summary.csv). Run jj_eval with --databento and bos-asia, bos-london, bos-ny or bos-all.
+At identical 100/200 sizing, combined passed 9.93% versus New York 16.16%. The earlier New York 14.46% used 249 starts. Market fills at the open allow entry-minute targets one tick through, with stop priority. Four New York 100/200 targets filled on entry across 233 signals. [Archived results](../../../results/jj_eval/databento/global/bos_summary.csv). The recovered `jj_eval --databento bos-asia|bos-london|bos-ny|bos-all` modes now use positive-drawdown eligibility; the table reflects the older full-stop rule.

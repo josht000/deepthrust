@@ -1,6 +1,6 @@
 # JJ Simon NQ | From evaluation to payout · Draft v0.3
 
-**Current scope:** New York 08:30–11:00 ET, one NQ, BOS 100/200 ticks, 10-day evaluations. [Findings and reproduction](futures_fair_price_reversal_and_continuation_findings.md). The original proposals below are research history.
+**Current scope:** New York 08:30–11:00 ET, one NQ, 10-day evaluations. The recovered historical candidate adds a 75% outward body and rolling VWAP distance above 15 points to BOS, with a 90/270-tick bracket. [Findings and reproduction](futures_fair_price_reversal_and_continuation_findings.md). The original proposals below are research history.
 
 [Source playbook](futures_fair_price_reversal_and_continuation_jj_simon.html) · [Video](https://www.youtube.com/watch?v=KHEQ5g55dQ4)
 

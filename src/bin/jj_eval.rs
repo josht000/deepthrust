@@ -381,14 +381,13 @@ mod tests {
     #[test]
     fn peak_changes_intraday_floor() {
         let c = cfg();
-        let mut w = [day(-500.); 4];
-        w[0].peak = 500.;
+        let mut w = [day(-500.); 3];
+        w[0].peak = 400.;
         assert_eq!(
             replay(&c, &c.firms["tradeday_quick"], &w),
-            (Outcome::Unresolved, 4)
+            (Outcome::Unresolved, 3)
         );
         w[2] = day(-700.);
-        w[0].peak = 400.;
         assert_eq!(
             replay(&c, &c.firms["tradeday_quick"], &w),
             (Outcome::Breach, 3)

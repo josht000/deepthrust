@@ -14,6 +14,8 @@ def main():
     parser.add_argument("dbn", type=Path)
     parser.add_argument("--output-dir", type=Path,
                         default=Path("results/jj_eval/databento/global"))
+    parser.add_argument("--ny-morning", action="store_true",
+                        help="Write the legacy 09:30-11:00 ET input instead of full hours")
     args = parser.parse_args()
     csv_path = args.output_dir / "nq.csv"
     manifest_path = csv_path.with_suffix(".json")
@@ -40,6 +42,11 @@ def main():
         or not prices.ge(bars.low, axis=0).all().all()
         or not prices.le(bars.high, axis=0).all().all()):
         parser.error("invalid OHLCV prices")
+    if args.ny_morning:
+        local = ts.dt.tz_convert("America/New_York")
+        bars = bars.loc[(60 * local.dt.hour + local.dt.minute).between(570, 659)].copy()
+        if bars.empty:
+            parser.error("no bars in the 09:30-11:00 ET window")
     bars["ts_event"] = ts.dt.strftime("%Y-%m-%dT%H:%M:%SZ")
     args.output_dir.mkdir(parents=True, exist_ok=True)
     bars.to_csv(csv_path, index=False, lineterminator="\n", mode="x")

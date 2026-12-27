@@ -1,0 +1,10 @@
+pool,firm,starts,passes,by5,breaches,timeouts,pass_pct
+all,alpha_zero,110,30,13,31,49,27.2727
+all,tpt_classic,110,30,13,31,49,27.2727
+all,tradeday_quick,110,0,0,59,51,0.0
+controls,alpha_zero,110,27,13,50,33,24.5455
+controls,tpt_classic,110,27,13,50,33,24.5455
+controls,tradeday_quick,110,11,4,66,33,10.0
+controls_plus_cme_gap10,alpha_zero,110,31,14,36,43,28.1818
+controls_plus_cme_gap10,tpt_classic,110,31,14,36,43,28.1818
+controls_plus_cme_gap10,tradeday_quick,110,11,4,63,36,10.0

@@ -393,3 +393,57 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     scores.flush()?;
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn future_prices_do_not_change_indicator_masks_or_targets() {
+        let grid: Grid =
+            serde_yaml::from_str(include_str!("../../configs/jj_indicators.yaml")).unwrap();
+        let start = 100;
+        let cutoff = 119;
+        let mut bars: Vec<_> = (0..250)
+            .map(|i| {
+                let price = 20000. + ((i * 17) % 31) as f64;
+                Bar {
+                    ts_utc: chrono::DateTime::UNIX_EPOCH,
+                    open: price,
+                    high: price + 1.,
+                    low: price - 1.,
+                    close: price + 0.25,
+                    volume: 1 + (i * 3 % 17) as u64,
+                }
+            })
+            .collect();
+        let snapshot = |b: &[Bar]| {
+            let levels = vwap::levels(b, start);
+            let mut masks = vwap::expanded(
+                &b[start..],
+                &levels,
+                &grid.distance_points,
+                &grid.sigma_bands,
+                &grid.slope_minutes,
+            );
+            masks.extend(reconstructed(b, start, &grid, &levels));
+            (levels, masks)
+        };
+        let (levels, masks) = snapshot(&bars);
+        for bar in &mut bars[start + cutoff..] {
+            bar.high += 20_000.;
+            bar.close += 10_000.;
+            bar.volume *= 100;
+        }
+        let (updated, updated_masks) = snapshot(&bars);
+        assert_eq!(masks.len(), 485);
+        for (name, mask) in masks {
+            assert_eq!(mask[..cutoff], updated_masks[&name][..cutoff], "{name}");
+        }
+        for (name, s) in levels {
+            for (&a, &b) in s.mean[..cutoff].iter().zip(&updated[name].mean) {
+                assert!(a == b || (a.is_nan() && b.is_nan()), "{name}");
+            }
+        }
+    }
+}

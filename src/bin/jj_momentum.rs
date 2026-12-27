@@ -7,7 +7,7 @@ use account::*;
 use chrono::Timelike;
 use deepthrust::pal::{raw::load_raw_file, sessions::into_sessions, types::Bar};
 use signals::*;
-use std::{collections::BTreeMap, fs, path::Path};
+use std::{collections::BTreeMap, fs, io::Write, path::Path};
 #[derive(serde::Deserialize)]
 struct Grid {
     split: usize,
@@ -81,10 +81,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let news = fs::read_to_string("configs/jj_bls_0830.txt")?;
     let path = Path::new("results/jj_eval/databento/global/nq.csv");
     let meta: serde_json::Value = serde_json::from_slice(&fs::read(path.with_extension("json"))?)?;
-    assert_eq!(
-        meta["sha256"],
-        deepthrust::pal::ingest::sha256_file(path).unwrap()
-    );
+    let digest = deepthrust::pal::ingest::sha256_file(path).map_err(|e| format!("{e:?}"))?;
+    if meta["sha256"] != digest
+        || meta["dataset"] != "GLBX.MDP3"
+        || meta["schema"] != "ohlcv-1m"
+        || meta["symbols"] != "NQ.v.0"
+    {
+        return Err("Databento NQ manifest mismatch".into());
+    }
     let sessions = into_sessions(load_raw_file(path)?.into_iter().map(|r| r.bar).collect());
     let mut days = vec![];
     let mut dates = vec![];
@@ -139,6 +143,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!(days.len(), 258);
     let dir = Path::new("results/jj_positive");
     fs::create_dir_all(dir)?;
+    let mut registry = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open("results/trial_registry.jsonl")?;
+    let mut bench = csv::Writer::from_path(dir.join("benchmark.csv"))?;
+    bench.write_record(["date", "log_return"])?;
+    for (date, day) in dates.iter().zip(&days) {
+        bench.serialize((date, (day.bars[149].close / day.bars[0].open).ln()))?;
+    }
+    bench.flush()?;
     let mut trades = csv::Writer::from_path(dir.join("signals.csv"))?;
     trades.write_record([
         "variant",
@@ -173,6 +187,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 for &ratio in &g.ratios {
                     let target = (stop as f64 * ratio) as u32;
                     let name = format!("{kind}_{x}_{stop}_{target}");
+                    writeln!(
+                        registry,
+                        "{}",
+                        serde_json::json!({"strategy":"jj_positive",
+                        "variant": &name,"family":kind,"threshold":x,"stop":stop,"target":target,
+                        "period":"reused_historical","input_sha256": &digest,"sessions":c.sessions})
+                    )?;
                     let p = Policy {
                         entry: EntryRule::Bos,
                         stop_ticks: stop,
