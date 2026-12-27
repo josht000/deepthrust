@@ -3,7 +3,7 @@
 2. https://www.youtube.com/watch?v=KHEQ5g55dQ4
     - Futures Fair-Value reclaim 
     - Futures continuation.
-    - [Source playbook](futures_fair_price_reversal_and_continuation_jj_simon.html) and [two-strategy research plan](jj_simon_plan.md)
+    - [Source playbook](futures_fair_price_reversal_and_continuation_jj_simon.html) and [evaluation and funded account research plan](jj_simon_plan.md)
 3. https://www.youtube.com/watch?v=tSTd_kvNFGw&list=LL&index=6 
 
     Most popular TradingView indicators (buy/sell signals, line crosses, oscillators and chart tools) on Bitcoin, Ethereum, Solana, gold, EURUSD, USDJPY, the S&P 500 and the Nasdaq 100. Default settings, rebuilt from their own source code, no repainting, on the 1 hour, 4 hour and daily charts, with fees, spread and slippage included: 523,145 signals and 1,119,071 simulated trades.
