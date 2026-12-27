@@ -19,13 +19,29 @@ pub struct Policy {
     pub reward_ticks: u32,
 }
 
+#[cfg(test)]
 pub fn first_trade(bars: &[Bar], policy: Policy) -> Option<Trade> {
+    trade_with_fill(bars, policy, false)
+}
+pub fn trade_with_fill(bars: &[Bar], policy: Policy, entry_target: bool) -> Option<Trade> {
+    filtered_trade(bars, policy, entry_target, 1, |_, _, _| true)
+}
+
+pub fn filtered_trade(
+    bars: &[Bar],
+    policy: Policy,
+    entry_target: bool,
+    radius: usize,
+    mut qualify: impl FnMut(usize, usize, f64) -> bool,
+) -> Option<Trade> {
+    let mut start = 0;
     let anchor = bars.first()?.open;
     let mut swing = None;
     let mut displaced = false;
     let mut side = 0.;
     for (i, b) in bars.iter().enumerate() {
         if i == 0 || (b.low <= anchor && b.high >= anchor) || (b.close - anchor) * side <= 0. {
+            start = i;
             side = b.close - anchor;
             swing = None;
             displaced = false;
@@ -63,16 +79,18 @@ pub fn first_trade(bars: &[Bar], policy: Policy) -> Option<Trade> {
         };
         displaced |= disp;
         // Only a later close can break a newly confirmed pivot.
-        if i >= 2 {
-            let left = &bars[i - 2];
-            if short && a.low < left.low && a.low < b.low && a.low > anchor {
-                swing = Some(a.low);
-            }
-            if !short && a.high > left.high && a.high > b.high && a.high < anchor {
-                swing = Some(a.high);
+        if i >= 2 * radius {
+            let mid = i - radius;
+            let pivot = &bars[mid];
+            let mut neighbors = (i - 2 * radius..=i).filter(|&k| k != mid);
+            if short && pivot.low > anchor && neighbors.all(|k| pivot.low < bars[k].low) {
+                swing = Some(pivot.low);
+            } else if !short && pivot.high < anchor && neighbors.all(|k| pivot.high > bars[k].high)
+            {
+                swing = Some(pivot.high);
             }
         }
-        if !enter {
+        if !enter || !qualify(start, i, -d) {
             continue;
         }
         let fill = bars[i + 1].open + d * 0.25;
@@ -88,7 +106,7 @@ pub fn first_trade(bars: &[Bar], policy: Policy) -> Option<Trade> {
                 last_before_roll: false,
             })
             .collect();
-        return Some(run_order(
+        return Some(run_order_with_entry_target(
             bars,
             &ctx,
             i,
@@ -102,6 +120,7 @@ pub fn first_trade(bars: &[Bar], policy: Policy) -> Option<Trade> {
                 size: 1.,
             },
             &CostModel::for_market(Market::Nq),
+            entry_target,
         ));
     }
     None

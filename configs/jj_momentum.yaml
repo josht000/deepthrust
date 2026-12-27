@@ -1,0 +1,19 @@
+# Freeze before scoring. First 172 sessions select, last 86 check.
+split: 172
+stops: [60,80,90,100]
+ratios: [1.5,2,2.5,3,3.5,4]
+variants:
+  control: [0]
+  excursion: [25,50,75,100]
+  opening: [3,5,10]
+  atr: [1.5,2,3]
+  volume: [1.5,2,3]
+  streak: [3,4,5]
+  body: [0.6,0.75,0.9]
+  flag: [3,5,7]
+  news: [10,20,30]
+  pivot: [3,5,7]
+  exhaustion: [2,3,4]
+  excursion_volume: [50,75]
+  opening_flag: [3,5]
+  atr_exhaustion: [2,3]

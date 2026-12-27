@@ -1,0 +1,11 @@
+{
+  "dataset": "GLBX.MDP3",
+  "symbols": "NQ.v.0",
+  "schema": "ohlcv-1m",
+  "stype_in": "continuous",
+  "start": "2025-12-26",
+  "end": "2026-12-26",
+  "quote_usd": 1.294863894582,
+  "rows": 354681,
+  "sha256": "c11cc6097b21faf40cbb186e6e7ab1017e90bd85e4e4a158d5c333e2d511c609"
+}

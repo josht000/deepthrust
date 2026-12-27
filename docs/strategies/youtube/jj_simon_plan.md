@@ -1,5 +1,7 @@
 # JJ Simon NQ | From evaluation to payout · Draft v0.3
 
+**Current scope:** New York 08:30–11:00 ET, one NQ, BOS 100/200 ticks, 10-day evaluations. [Findings and reproduction](futures_fair_price_reversal_and_continuation_findings.md). The original proposals below are research history.
+
 [Source playbook](futures_fair_price_reversal_and_continuation_jj_simon.html) · [Video](https://www.youtube.com/watch?v=KHEQ5g55dQ4)
 
 **Research question.** Which entries get an evaluation through its profit and loss limits quickly and affordably, and which entries convert a funded account into the most cash actually received? Test switching rules at promotion against keeping the same rules throughout. All results will be simulated.
@@ -14,7 +16,7 @@ JJ describes favoring displacement for evaluations and BOS for funded accounts a
 
 **Keep two questions separate.** First replay each entry in isolation on identical dates. Then feed timestamped signals into one account at a time with its actual remaining loss allowance. A reversion can occur even if continuation never qualified. Combined results must come from chronological replay.
 
-**Sessions.** Start with NQ one-minute bars, New York 09:30–11:00 local. Then repeat independently for London using 08:00–09:30 Europe/London as a research assumption pending confirmation. Apply each zone's daylight-saving rules. Substitute the local opening time throughout and use relative lookbacks. Reset the anchor and reversion streak per session. In a combined London and New York test, carry account equity and firm-day limits across both.
+**Historical multi-session experiment.** Each CME trading day starts with Asia (18:00–19:30 fixed EST the prior evening), then London (03:00–04:30 fixed EST), then New York (09:30–11:00 local ET). Fixed EST is UTC−5 year-round. During daylight saving time the first two starts are 19:00 and 04:00 on New York clocks. Each window resets fair price to its own open, takes at most one qualifying trade and closes positions by the end of minute 90. Carry equity and drawdown across windows, aggregate daily consistency and count each active date once. Stop after a pass or breach. The maximum is three trades per day for ten trading days.
 
 ## 1. Session-open continuation
 
@@ -131,7 +133,7 @@ Each attempt targets $3,000 net with $2,000 trailing drawdown locking at startin
 
 PAL fills at next open with one adverse tick, charges $2 per side and permits stops but no targets on the entry bar. Later ambiguous brackets stop first. A normal baseline target earns $371 and a nongap stop costs $509. Nine straight target hits clear the threshold. With 20 normal bracket outcomes, 15 wins and five losses net $3,020.
 
-Rank by rolling 20-session pass rate, then lower cost per pass and shorter median time. Count flat sessions and unresolved attempts. Track passes by days 5 and 10. Cost per pass equals purchase fee divided by pass fraction plus activation, blank at zero passes. This is the break-even average cash receipt per activated account before renewals, resets and other fees. Full EV requires funded payout paths.
+Rank by rolling 10-session pass rate, then lower cost per pass and shorter median time. Count flat sessions and unresolved attempts. Track passes by days 5 and 10. Cost per pass equals purchase fee divided by pass fraction plus activation, blank at zero passes. This is the break-even average cash receipt per activated account before renewals, resets and other fees. Full EV requires funded payout paths.
 
 Skip trades when remaining headroom is at most the normal stopped loss. Accounts can stall until the horizon. Assume intraday peak precedes trough, excluding stop bar range and target bar favorable extreme. Tick replay is needed for exact ordering. Alpha's $1,000 daily guard exceeds normal single-trade risk. Verify gap liquidations and discretionary rules. Exclude windows containing incomplete mornings or PAL roll blackouts. Audit entirely missing dates separately. Overlapping starts are dependent.
 

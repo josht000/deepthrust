@@ -1,0 +1,27 @@
+diff --git a/src/bin/jj_eval.rs b/src/bin/jj_eval.rs
+index 27d23bc..5dd5ba2 100644
+--- a/src/bin/jj_eval.rs
++++ b/src/bin/jj_eval.rs
+@@ -41,7 +41,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
+                 p.stop_ticks == 0
+                     || p.reward_ticks == 0
+                     || p.stop_ticks > 100
+-                    || p.reward_ticks > p.stop_ticks
++                    || 2 * u64::from(p.reward_ticks) > 3 * u64::from(p.stop_ticks)
+             })
+     {
+         return Err("Invalid evaluation settings or policy outside conservative grid".into());
+diff --git a/src/pal/engine.rs b/src/pal/engine.rs
+index 0e206ae..9ff4626 100644
+--- a/src/pal/engine.rs
++++ b/src/pal/engine.rs
+@@ -235,7 +235,8 @@ pub fn run_order(
+                     break;
+                 }
+             }
+-        } else {
++        }
++        if filled && (i > entry_bar || (matches!(spec.entry, Entry::Market) && std::env::var_os("JJ_OPEN_TARGET").is_some())) {
+             // stop + target in same bar -> stop first (spec)
+             let stop_hit = if spec.dir == Direction::Long {
+                 b.low <= spec.stop

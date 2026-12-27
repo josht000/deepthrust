@@ -1,0 +1,73 @@
+diff --git a/src/bin/jj_eval.rs b/src/bin/jj_eval.rs
+index 27d23bc..744e795 100644
+--- a/src/bin/jj_eval.rs
++++ b/src/bin/jj_eval.rs
+@@ -11,11 +11,12 @@ use signals::*;
+ use std::{fs, io::Write, path::Path};
+ 
+ fn minutes(s: &Session) -> Option<&[Bar]> {
++    let early = std::env::var_os("JJ_EARLY").is_some();
+     let i = s.bars.iter().position(|b| {
+         let t = b.ts_utc.with_timezone(&New_York);
+-        t.date_naive() == s.date && t.num_seconds_from_midnight() == 34200
++        t.date_naive() == s.date && t.num_seconds_from_midnight() == if early { 30600 } else { 34200 }
+     })?;
+-    let bars = s.bars.get(i..i + 90)?;
++    let bars = s.bars.get(i..i + if early { 150 } else { 90 })?;
+     bars.iter()
+         .enumerate()
+         .all(|(j, b)| {
+@@ -41,7 +42,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
+                 p.stop_ticks == 0
+                     || p.reward_ticks == 0
+                     || p.stop_ticks > 100
+-                    || p.reward_ticks > p.stop_ticks
++                    || 2 * u64::from(p.reward_ticks) > 4 * u64::from(p.stop_ticks)
+             })
+     {
+         return Err("Invalid evaluation settings or policy outside conservative grid".into());
+@@ -87,7 +88,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
+             minutes(s).filter(|b| {
+                 !rolls.iter().any(|r| {
+                     r.roll_time_utc >= b[0].ts_utc
+-                        && r.roll_time_utc <= b[89].ts_utc + chrono::Duration::hours(1)
++                        && r.roll_time_utc <= b[b.len()-1].ts_utc + chrono::Duration::hours(1)
+                 })
+             })
+         })
+diff --git a/src/pal/engine.rs b/src/pal/engine.rs
+index 0e206ae..9ff4626 100644
+--- a/src/pal/engine.rs
++++ b/src/pal/engine.rs
+@@ -235,7 +235,8 @@ pub fn run_order(
+                     break;
+                 }
+             }
+-        } else {
++        }
++        if filled && (i > entry_bar || (matches!(spec.entry, Entry::Market) && std::env::var_os("JJ_OPEN_TARGET").is_some())) {
+             // stop + target in same bar -> stop first (spec)
+             let stop_hit = if spec.dir == Direction::Long {
+                 b.low <= spec.stop
+diff --git a/src/strategies/jj_eval/signals.rs b/src/strategies/jj_eval/signals.rs
+index 667479c..2d56c7d 100644
+--- a/src/strategies/jj_eval/signals.rs
++++ b/src/strategies/jj_eval/signals.rs
+@@ -20,6 +20,8 @@ pub struct Policy {
+ }
+ 
+ pub fn first_trade(bars: &[Bar], policy: Policy) -> Option<Trade> {
++    let start = std::env::var("JJ_START").map_or(0, |s| s.parse::<usize>().unwrap());
++    let end = std::env::var("JJ_END").map_or(bars.len(), |s| s.parse::<usize>().unwrap());
+     let anchor = bars.first()?.open;
+     let mut swing = None;
+     let mut displaced = false;
+@@ -72,7 +74,7 @@ pub fn first_trade(bars: &[Bar], policy: Policy) -> Option<Trade> {
+                 swing = Some(a.high);
+             }
+         }
+-        if !enter {
++        if !enter || !(start..end).contains(&(i + 1)) {
+             continue;
+         }
+         let fill = bars[i + 1].open + d * 0.25;

@@ -64,32 +64,53 @@ pub enum Outcome {
     Breach,
     Unresolved,
 }
+#[cfg(test)]
 pub fn replay(c: &Config, f: &Firm, days: &[Day], risk: f64) -> (Outcome, usize) {
+    let grouped: Vec<_> = days.iter().map(|d| vec![*d]).collect();
+    replay_windows(c, f, &grouped, risk)
+}
+
+pub fn replay_windows(c: &Config, f: &Firm, days: &[Vec<Day>], risk: f64) -> (Outcome, usize) {
+    let (outcome, n, _) = replay_detail(c, f, days, risk);
+    (outcome, n)
+}
+pub fn replay_detail(c: &Config, f: &Firm, days: &[Vec<Day>], risk: f64) -> (Outcome, usize, bool) {
     let mut balance = 0.;
     let mut floor = -c.drawdown;
     let mut best = 0_f64;
-    let mut trades = 0;
-    for (i, d) in days.iter().enumerate() {
-        if !d.traded || balance - floor <= risk {
-            continue;
+    let mut active_days = 0;
+    for (i, blocks) in days.iter().enumerate() {
+        let opening = balance;
+        let mut active = false;
+        for d in blocks.iter().take(3) {
+            if !d.traded || balance - floor <= risk {
+                continue;
+            }
+            if !active {
+                active_days += 1;
+                active = true;
+            }
+            // Conservative peak before trough assumption for intraday trailing.
+            if f.intraday {
+                floor = floor.max((balance + d.peak - c.drawdown).min(0.));
+            }
+            if balance + d.low <= floor {
+                return (Outcome::Breach, i + 1, false);
+            }
+            balance += d.net;
+            if f.intraday {
+                floor = floor.max((balance - c.drawdown).min(0.));
+            }
+            if balance >= c.target
+                && active_days >= f.days
+                && (f.best_pct == 100
+                    || best.max(balance - opening) * 100. <= balance * f.best_pct as f64)
+            {
+                return (Outcome::Pass, i + 1, false);
+            }
         }
-        trades += 1;
-        // Conservative peak before trough assumption for intraday trailing.
-        if f.intraday {
-            floor = floor.max((balance + d.peak - c.drawdown).min(0.));
-        }
-        if balance + d.low <= floor {
-            return (Outcome::Breach, i + 1);
-        }
-        balance += d.net;
-        best = best.max(d.net);
+        best = best.max(balance - opening);
         floor = floor.max((balance - c.drawdown).min(0.));
-        if balance >= c.target
-            && trades >= f.days
-            && (f.best_pct == 100 || best * 100. <= balance * f.best_pct as f64)
-        {
-            return (Outcome::Pass, i + 1);
-        }
     }
-    (Outcome::Unresolved, days.len())
+    (Outcome::Unresolved, days.len(), balance - floor <= risk)
 }

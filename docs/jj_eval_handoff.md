@@ -1,17 +1,12 @@
 # JJ Simon evaluation handoff
 
-**Next step** — run one year of CME NQ minutes for Take Profit Trader Classic, TradeDay Quick Pay and Alpha Futures Zero. Only synthetic data has run. Seven tests passed and both input paths matched on 22 synthetic sessions.
+Start with [the decision and three reproduction commands](strategies/youtube/futures_fair_price_reversal_and_continuation_findings.md#current-decision--new-york-bos-only). Use the repository root. Keep licensed data private. The study runs without Databento access.
 
-**Blocker** — the last runtime lacked `DATABENTO_API_KEY`. Check presence without printing it. Use the updated published environment or apply it to the chat. Install dependencies from requirements-data.txt. Run from the DeepThrust root.
+- Inputs in `results/jj_eval/databento/global/` include the original DBN, 354,681 one-minute bars and SHA-256 manifest. The archived 08:30 signals under `results/jj_eval/early/0830open/` verify the benchmark.
+- `configs/jj_momentum.yaml` defines the sweep. `configs/jj_bos.yaml` defines the three modeled accounts. The BLS release dates are frozen in `configs/jj_bls_0830.txt`.
+- Select on the first 172 sessions by 10-day passes, then five-day passes, then variant name. Check the final 86 separately. Adjacent starts share nine days. Firm rules are assumptions. Funded payouts remain untested.
+- [Summary](../results/jj_momentum/summary.md) and [shortlist](../results/jj_momentum/shortlist.csv) are the quickest review. The output directory contains the full signals and firm scores.
 
-```sh
-cargo test --bin jj_eval
-python tools/fetch_jj_nq.py
-cargo run --release --bin jj_eval -- --databento
-```
+## Historical runs only
 
-The downloader stops on a positive quote. Obtain spending approval before specifying `--max-cost`. Keep vendor data private. Reuse the CSV and manifest if already downloaded.
-
-Check coverage in `results/jj_eval/databento/`. Review signals.csv, attempts.csv and variants_comparison.csv. Rank by 20-session pass probability, then cost and time. Report missing dates and overlapping windows. Funded payout EV remains untested.
-
-[Study plan](strategies/youtube/jj_simon_plan.md) · [Firm rules and fees](futures_prop_firms.md) · [Policies](../configs/jj_eval.yaml)
+The older 09:30 and international studies use different settings. Run them in a disposable checkout to protect archived outputs. For the historical Python drivers in `results/jj_eval/early` and `ratio`, build a separate checkout of `f0d9539` with `early/early.patch` applied from the archive. Set `JJ_ARCHIVE_BIN` to the absolute path of that checkout’s compiled jj_eval binary. Run each driver from its own directory with JJ_EARLY unset. This is unnecessary for the current momentum study.
