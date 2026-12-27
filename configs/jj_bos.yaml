@@ -1,0 +1,27 @@
+# One NQ per window, up to three trades per CME day. Account limits in USD.
+sessions: 10
+target: 3000
+drawdown: 2000
+firms:
+  tpt_classic: {days: 3, best_pct: 50, intraday: false, fee: 170, activation: 130}
+  tradeday_quick: {days: 5, best_pct: 30, intraday: true, fee: 124, activation: 0}
+  alpha_zero: {days: 1, best_pct: 100, intraday: false, fee: 169, activation: 0}
+baseline: {entry: bos, stop_ticks: 100, reward_ticks: 200}
+variants:
+  bos_20_30: {entry: bos, stop_ticks: 20, reward_ticks: 30}
+  bos_20_40: {entry: bos, stop_ticks: 20, reward_ticks: 40}
+  bos_30_45: {entry: bos, stop_ticks: 30, reward_ticks: 45}
+  bos_30_60: {entry: bos, stop_ticks: 30, reward_ticks: 60}
+  bos_40_60: {entry: bos, stop_ticks: 40, reward_ticks: 60}
+  bos_40_80: {entry: bos, stop_ticks: 40, reward_ticks: 80}
+  bos_50_75: {entry: bos, stop_ticks: 50, reward_ticks: 75}
+  bos_50_100: {entry: bos, stop_ticks: 50, reward_ticks: 100}
+  bos_60_90: {entry: bos, stop_ticks: 60, reward_ticks: 90}
+  bos_60_120: {entry: bos, stop_ticks: 60, reward_ticks: 120}
+  bos_70_105: {entry: bos, stop_ticks: 70, reward_ticks: 105}
+  bos_70_140: {entry: bos, stop_ticks: 70, reward_ticks: 140}
+  bos_80_120: {entry: bos, stop_ticks: 80, reward_ticks: 120}
+  bos_80_160: {entry: bos, stop_ticks: 80, reward_ticks: 160}
+  bos_90_135: {entry: bos, stop_ticks: 90, reward_ticks: 135}
+  bos_90_180: {entry: bos, stop_ticks: 90, reward_ticks: 180}
+  bos_100_150: {entry: bos, stop_ticks: 100, reward_ticks: 150}

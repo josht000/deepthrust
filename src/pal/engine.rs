@@ -136,6 +136,18 @@ pub fn run_order(
     spec: &OrderSpec,
     costs: &CostModel,
 ) -> Trade {
+    run_order_with_entry_target(bars, ctx, signal_bar, spec, costs, false)
+}
+
+/// Allow market-at-open fills to reach a target in the entry minute, stop first.
+pub fn run_order_with_entry_target(
+    bars: &[Bar],
+    ctx: &[BarCtx],
+    signal_bar: usize,
+    spec: &OrderSpec,
+    costs: &CostModel,
+    entry_target: bool,
+) -> Trade {
     let tick = costs.tick_size;
     let dir = spec.dir.sign();
     let mut filled = false;
@@ -229,13 +241,18 @@ pub fn run_order(
                     } else {
                         b.open > spec.stop
                     };
-                    exit_px = if gapped { b.open } else { spec.stop - dir * tick };
+                    exit_px = if gapped {
+                        b.open
+                    } else {
+                        spec.stop - dir * tick
+                    };
                     exit_bar = i;
                     reason = ExitReason::Stop;
                     break;
                 }
             }
-        } else {
+        }
+        if filled && (i > entry_bar || (matches!(spec.entry, Entry::Market) && entry_target)) {
             // stop + target in same bar -> stop first (spec)
             let stop_hit = if spec.dir == Direction::Long {
                 b.low <= spec.stop
@@ -278,7 +295,8 @@ pub fn run_order(
                 break;
             }
             if spec.time_exit_minutes > 0
-                && ctx[i].minute_global >= ctx[entry_bar].minute_global + spec.time_exit_minutes as u64
+                && ctx[i].minute_global
+                    >= ctx[entry_bar].minute_global + spec.time_exit_minutes as u64
             {
                 exit_px = b.close;
                 exit_bar = i;
@@ -405,10 +423,7 @@ mod tests {
     #[test]
     fn stop_first_when_both_in_bar() {
         // bar 2 contains both stop (97.5) and target (102.0) -> stop wins
-        let bars = vec![
-            b(100., 100., 100., 100.),
-            b(100., 103., 97., 98.),
-        ];
+        let bars = vec![b(100., 100., 100., 100.), b(100., 103., 97., 98.)];
         let spec = OrderSpec {
             dir: Direction::Long,
             entry: Entry::Market,
@@ -420,6 +435,14 @@ mod tests {
         };
         let t = run_order(&bars, &flat_ctx(bars.len()), 0, &spec, &costs());
         assert_eq!(t.reason, ExitReason::Stop);
+        let check = |high, low, allow| {
+            let bars = [b(100.,100.,100.,100.), b(100.,high,low,100.)];
+            run_order_with_entry_target(&bars, &flat_ctx(2), 0, &spec, &costs(), allow).reason
+        };
+        assert_eq!(check(103., 97., true), ExitReason::Stop);
+        assert_eq!(check(103., 99., true), ExitReason::Target);
+        assert_eq!(check(102., 99., true), ExitReason::EndOfData);
+        assert_eq!(check(103., 99., false), ExitReason::EndOfData);
     }
 
     #[test]

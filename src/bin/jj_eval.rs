@@ -4,18 +4,48 @@ mod account;
 #[path = "../strategies/jj_eval/signals.rs"]
 mod signals;
 use account::*;
-use chrono::Timelike;
+
 use chrono_tz::America::New_York;
 use deepthrust::pal::{audit, store::Store, types::*, windows::*};
 use signals::*;
 use std::{fs, io::Write, path::Path};
 
-fn minutes(s: &Session) -> Option<&[Bar]> {
-    let i = s.bars.iter().position(|b| {
-        let t = b.ts_utc.with_timezone(&New_York);
-        t.date_naive() == s.date && t.num_seconds_from_midnight() == 34200
-    })?;
-    let bars = s.bars.get(i..i + 90)?;
+#[derive(Clone, Copy, Debug)]
+enum Window {
+    Asia,
+    London,
+    NewYork,
+    Early,
+}
+
+fn minutes(s: &Session, window: Window) -> Option<&[Bar]> {
+    // The CME session date is the day on which the session ends.
+    let start = match window {
+        Window::Asia => s.date.pred_opt()?.and_hms_opt(23, 0, 0)?.and_utc(),
+        Window::London => s.date.and_hms_opt(8, 0, 0)?.and_utc(),
+        Window::NewYork | Window::Early => s
+            .date
+            .and_hms_opt(
+                if matches!(window, Window::Early) {
+                    8
+                } else {
+                    9
+                },
+                30,
+                0,
+            )?
+            .and_local_timezone(New_York)
+            .single()?
+            .to_utc(),
+    };
+    let i = s.bars.iter().position(|b| b.ts_utc == start)?;
+    let bars = s.bars.get(
+        i..i + if matches!(window, Window::Early) {
+            150
+        } else {
+            90
+        },
+    )?;
     bars.iter()
         .enumerate()
         .all(|(j, b)| {
@@ -27,7 +57,16 @@ fn minutes(s: &Session) -> Option<&[Bar]> {
         .then_some(bars)
 }
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let c: Config = serde_yaml::from_str(&fs::read_to_string("configs/jj_eval.yaml")?)?;
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    let bos = args.get(1).is_some_and(|v| v.starts_with("bos-"));
+    let config = if bos {
+        "configs/jj_bos.yaml"
+    } else if args.len() == 2 {
+        "configs/jj_eval_global.yaml"
+    } else {
+        "configs/jj_eval.yaml"
+    };
+    let c: Config = serde_yaml::from_str(&fs::read_to_string(config)?)?;
     if c.sessions == 0
         || c.firms.is_empty()
         || c.target <= 0.
@@ -41,60 +80,86 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 p.stop_ticks == 0
                     || p.reward_ticks == 0
                     || p.stop_ticks > 100
-                    || p.reward_ticks > p.stop_ticks
+                    || p.reward_ticks > 200
+                    || p.reward_ticks > p.stop_ticks * 2
             })
     {
         return Err("Invalid evaluation settings or policy outside conservative grid".into());
     }
     let store = Store::cwd();
-    let (sessions, rolls, period, out) =
-        match std::env::args().skip(1).collect::<Vec<_>>().as_slice() {
-            [] => {
-                let sessions = store
-                    .read_1m(Market::Nq, DISCOVERY_START, DISCOVERY_END, None)
-                    .map_err(|e| format!("{e:?}"))?;
-                let rolls = audit::load_rolls(&store.rolls_file(Market::Nq))?;
-                if rolls.is_empty() {
-                    return Err("Missing NQ roll calendar".into());
-                }
-                (sessions, rolls, "discovery", Path::new("results/jj_eval"))
+    use Window::*;
+    let (windows, label): (&[Window], _) = match args.get(1).map(String::as_str) {
+        None => (&[NewYork], "new_york"),
+        Some("bos-asia") => (&[Asia], "bos-asia"),
+        Some("bos-london") => (&[London], "bos-london"),
+        Some("bos-ny") => (&[Early], "bos-ny"),
+        Some("bos-all") => (&[Asia, London, Early], "bos-all"),
+        Some("asia") => (&[Asia], "asia"),
+        Some("london") => (&[London], "london"),
+        Some("all") => (&[Asia, London, NewYork], "all"),
+        _ => return Err("Expected asia, london or all".into()),
+    };
+    let extended = args.len() == 2;
+    let base = Path::new("results/jj_eval/databento");
+    let global = base.join("global");
+    let report = global.join(label);
+    let (sessions, rolls, period, out) = match args.as_slice() {
+        [] => {
+            let sessions = store
+                .read_1m(Market::Nq, DISCOVERY_START, DISCOVERY_END, None)
+                .map_err(|e| format!("{e:?}"))?;
+            let rolls = audit::load_rolls(&store.rolls_file(Market::Nq))?;
+            if rolls.is_empty() {
+                return Err("Missing NQ roll calendar".into());
             }
-            [flag] if flag == "--databento" => {
-                let folder = Path::new("results/jj_eval/databento");
-                let input = folder.join("nq.csv");
-                let meta: serde_json::Value =
-                    serde_json::from_slice(&fs::read(input.with_extension("json"))?)?;
-                let hash =
-                    deepthrust::pal::ingest::sha256_file(&input).map_err(|e| format!("{e:?}"))?;
-                if meta["sha256"] != hash
-                    || meta["symbols"] != "NQ.v.0"
-                    || meta["schema"] != "ohlcv-1m"
-                    || meta["dataset"] != "GLBX.MDP3"
-                {
-                    return Err("Databento NQ manifest mismatch".into());
-                }
-                let rows = deepthrust::pal::raw::load_raw_file(&input)?;
-                let sessions = deepthrust::pal::sessions::into_sessions(
-                    rows.into_iter().map(|r| r.bar).collect(),
-                );
-                (sessions, vec![], "databento", folder)
+            (sessions, rolls, "discovery", Path::new("results/jj_eval"))
+        }
+        [flag] | [flag, _] if flag == "--databento" => {
+            let folder = if extended { global.as_path() } else { base };
+            let input = folder.join("nq.csv");
+            let meta: serde_json::Value =
+                serde_json::from_slice(&fs::read(input.with_extension("json"))?)?;
+            let hash =
+                deepthrust::pal::ingest::sha256_file(&input).map_err(|e| format!("{e:?}"))?;
+            if meta["sha256"] != hash
+                || meta["symbols"] != "NQ.v.0"
+                || meta["schema"] != "ohlcv-1m"
+                || meta["dataset"] != "GLBX.MDP3"
+            {
+                return Err("Databento NQ manifest mismatch".into());
             }
-            _ => return Err("Usage: jj_eval [--databento]".into()),
-        };
+            let rows = deepthrust::pal::raw::load_raw_file(&input)?;
+            let sessions =
+                deepthrust::pal::sessions::into_sessions(rows.into_iter().map(|r| r.bar).collect());
+            (
+                sessions,
+                vec![],
+                "databento",
+                if extended { report.as_path() } else { folder },
+            )
+        }
+        _ => return Err("Usage: jj_eval [--databento [asia|london|all]]".into()),
+    };
     let days: Vec<_> = sessions
         .iter()
         .map(|s| {
-            minutes(s).filter(|b| {
-                !rolls.iter().any(|r| {
-                    r.roll_time_utc >= b[0].ts_utc
-                        && r.roll_time_utc <= b[89].ts_utc + chrono::Duration::hours(1)
+            windows
+                .iter()
+                .map(|&window| {
+                    minutes(s, window).filter(|b| {
+                        !rolls.iter().any(|r| {
+                            r.roll_time_utc >= b[0].ts_utc
+                                && r.roll_time_utc
+                                    <= b[b.len() - 1].ts_utc + chrono::Duration::hours(1)
+                        })
+                    })
                 })
-            })
+                .collect::<Vec<_>>()
         })
         .collect();
     if !days
         .windows(c.sessions)
-        .any(|w| w.iter().all(Option::is_some))
+        .any(|w| w.iter().flatten().all(Option::is_some))
     {
         return Err("No complete evaluation windows".into());
     }
@@ -106,7 +171,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut table = csv::Writer::from_path(out.join("variants_comparison.csv"))?;
     let mut ledger = csv::Writer::from_path(out.join("attempts.csv"))?;
     let mut trades = csv::Writer::from_path(out.join("signals.csv"))?;
-    trades.write_record([
+    let mut header = vec![
         "variant",
         "date",
         "status",
@@ -115,7 +180,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "exit_minute",
         "exit",
         "net",
-    ])?;
+    ];
+    if extended {
+        header.push("window");
+    }
+    trades.write_record(header)?;
     ledger.write_record(["firm", "variant", "start", "outcome", "sessions"])?;
     table.write_record([
         "firm",
@@ -134,46 +203,50 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .chain(c.variants.iter().map(|(n, p)| (n.as_str(), p)))
     {
         let mut paths = vec![];
-        for (s, b) in sessions.iter().zip(&days) {
-            if let Some((bars, t)) = b.and_then(|bars| first_trade(bars, *p).map(|t| (bars, t))) {
-                trades.serialize((
-                    name,
-                    s.date.to_string(),
-                    format!("{:?}", t.reason),
-                    t.entry_bar,
-                    t.entry_px,
-                    t.exit_bar,
-                    t.exit_px,
-                    t.pnl_usd,
-                ))?;
-                paths.push(Day::from_trade(&t, bars));
-            } else {
-                trades.serialize((
-                    name,
-                    s.date.to_string(),
-                    if b.is_none() { "excluded" } else { "flat" },
-                    "",
-                    "",
-                    "",
-                    "",
-                    "",
-                ))?;
-                paths.push(Day::default());
+        for (s, blocks) in sessions.iter().zip(&days) {
+            let mut day = vec![];
+            for (window, b) in windows.iter().zip(blocks) {
+                let mut row = vec![name.to_string(), s.date.to_string()];
+                if let Some((bars, t)) =
+                    b.and_then(|bars| trade_with_fill(bars, *p, bos).map(|t| (bars, t)))
+                {
+                    row.extend([
+                        format!("{:?}", t.reason),
+                        t.entry_bar.to_string(),
+                        t.entry_px.to_string(),
+                        t.exit_bar.to_string(),
+                        t.exit_px.to_string(),
+                        t.pnl_usd.to_string(),
+                    ]);
+                    day.push(Day::from_trade(&t, bars));
+                } else {
+                    row.push(if b.is_none() { "excluded" } else { "flat" }.into());
+                    row.resize(8, String::new());
+                }
+                if extended {
+                    row.push(format!("{window:?}"));
+                }
+                trades.write_record(row)?;
             }
+            paths.push(day);
         }
         for (firm, f) in &c.firms {
             writeln!(
                 registry,
                 "{}",
-                serde_json::json!({"strategy":"jj_eval","variant":name,"firm":firm,"policy":p,"rules":f,"sessions":c.sessions,"target":c.target,"drawdown":c.drawdown,"period":period,"first":sessions[0].date.to_string(),"last":sessions.last().unwrap().date.to_string()})
+                serde_json::json!({"strategy":"jj_eval","variant":name,"firm":firm,"policy":p,"rules":f,"sessions":c.sessions,"target":c.target,"drawdown":c.drawdown,"window":label,"period":period,"first":sessions[0].date.to_string(),"last":sessions.last().unwrap().date.to_string()})
             )?;
             let mut durations = vec![];
             let (mut n, mut failed) = (0, 0);
             for (i, w) in paths.windows(c.sessions).enumerate() {
-                if days[i..i + c.sessions].iter().any(Option::is_none) {
+                if days[i..i + c.sessions]
+                    .iter()
+                    .flatten()
+                    .any(Option::is_none)
+                {
                     continue;
                 }
-                let (result, count) = replay(&c, f, w, p.stop_ticks as f64 * 5. + 9.);
+                let (result, count) = replay_windows(&c, f, w, p.stop_ticks as f64 * 5. + 9.);
                 if result == Outcome::Pass {
                     durations.push(count);
                 }
@@ -334,6 +407,59 @@ mod tests {
         assert_eq!(
             replay(&c, &c.firms["tpt_classic"], &[d], 509.).0,
             Outcome::Breach
+        );
+    }
+
+    #[test]
+    fn schedule_across_dst_and_midnight() {
+        for (month, ny_hour) in [(1, 14), (7, 13)] {
+            let date = chrono::NaiveDate::from_ymd_opt(2026, month, 6).unwrap();
+            let mut session = Session { date, bars: vec![] };
+            for (window, offset) in [
+                (Window::Asia, -60),
+                (Window::London, 480),
+                (Window::NewYork, ny_hour * 60 + 30),
+            ] {
+                let start = date.and_hms_opt(0, 0, 0).unwrap().and_utc()
+                    + chrono::Duration::minutes(offset);
+                for i in 0..90 {
+                    let mut bar = bars()[0].clone();
+                    bar.ts_utc = start + chrono::Duration::minutes(i);
+                    assert_eq!(
+                        deepthrust::pal::sessions::bar_session_date(bar.ts_utc),
+                        Some(date)
+                    );
+                    session.bars.push(bar);
+                }
+                let slice = minutes(&session, window).unwrap();
+                assert_eq!(slice.len(), 90);
+                assert_eq!(slice[0].ts_utc, start);
+            }
+            session.bars.remove(63);
+            assert!(minutes(&session, Window::Asia).is_none());
+        }
+    }
+
+    #[test]
+    fn three_windows_share_one_day() {
+        let c = cfg();
+        let f = &c.firms["alpha_zero"];
+        let three = vec![day(1000.); 3];
+        assert_eq!(
+            replay_windows(&c, f, &[three.clone()], 459.),
+            (Outcome::Pass, 1)
+        );
+        assert_eq!(
+            replay_windows(&c, f, &[vec![day(800.); 4]], 459.).0,
+            Outcome::Unresolved
+        );
+        assert_eq!(
+            replay_windows(&c, &c.firms["tpt_classic"], &[three.clone(), three], 459.).0,
+            Outcome::Unresolved
+        );
+        assert_eq!(
+            replay_windows(&c, f, &[vec![day(3000.), day(-5000.)]], 459.),
+            (Outcome::Pass, 1)
         );
     }
 }
