@@ -1,0 +1,41 @@
+# One NQ per session, USD. Prices exclude promotions.
+sessions: 20
+target: 3000
+drawdown: 2000
+firms:
+  tpt_classic: {days: 3, best_pct: 50, intraday: false, fee: 170, activation: 130}
+  tradeday_quick: {days: 5, best_pct: 30, intraday: true, fee: 124, activation: 0}
+  alpha_zero: {days: 1, best_pct: 100, intraday: false, fee: 169, activation: 0}
+baseline: {entry: bos, stop_ticks: 100, reward_ticks: 75}
+variants:
+  bos_80_50: {entry: bos, stop_ticks: 80, reward_ticks: 50}
+  bos_80_60: {entry: bos, stop_ticks: 80, reward_ticks: 60}
+  bos_80_75: {entry: bos, stop_ticks: 80, reward_ticks: 75}
+  bos_80_80: {entry: bos, stop_ticks: 80, reward_ticks: 80}
+  bos_100_50: {entry: bos, stop_ticks: 100, reward_ticks: 50}
+  bos_100_60: {entry: bos, stop_ticks: 100, reward_ticks: 60}
+  bos_100_80: {entry: bos, stop_ticks: 100, reward_ticks: 80}
+  displacement_80_50: {entry: displacement, stop_ticks: 80, reward_ticks: 50}
+  displacement_80_60: {entry: displacement, stop_ticks: 80, reward_ticks: 60}
+  displacement_80_75: {entry: displacement, stop_ticks: 80, reward_ticks: 75}
+  displacement_80_80: {entry: displacement, stop_ticks: 80, reward_ticks: 80}
+  displacement_100_50: {entry: displacement, stop_ticks: 100, reward_ticks: 50}
+  displacement_100_60: {entry: displacement, stop_ticks: 100, reward_ticks: 60}
+  displacement_100_75: {entry: displacement, stop_ticks: 100, reward_ticks: 75}
+  displacement_100_80: {entry: displacement, stop_ticks: 100, reward_ticks: 80}
+  either_80_50: {entry: either, stop_ticks: 80, reward_ticks: 50}
+  either_80_60: {entry: either, stop_ticks: 80, reward_ticks: 60}
+  either_80_75: {entry: either, stop_ticks: 80, reward_ticks: 75}
+  either_80_80: {entry: either, stop_ticks: 80, reward_ticks: 80}
+  either_100_50: {entry: either, stop_ticks: 100, reward_ticks: 50}
+  either_100_60: {entry: either, stop_ticks: 100, reward_ticks: 60}
+  either_100_75: {entry: either, stop_ticks: 100, reward_ticks: 75}
+  either_100_80: {entry: either, stop_ticks: 100, reward_ticks: 80}
+  sequence_80_50: {entry: sequence, stop_ticks: 80, reward_ticks: 50}
+  sequence_80_60: {entry: sequence, stop_ticks: 80, reward_ticks: 60}
+  sequence_80_75: {entry: sequence, stop_ticks: 80, reward_ticks: 75}
+  sequence_80_80: {entry: sequence, stop_ticks: 80, reward_ticks: 80}
+  sequence_100_50: {entry: sequence, stop_ticks: 100, reward_ticks: 50}
+  sequence_100_60: {entry: sequence, stop_ticks: 100, reward_ticks: 60}
+  sequence_100_75: {entry: sequence, stop_ticks: 100, reward_ticks: 75}
+  sequence_100_80: {entry: sequence, stop_ticks: 100, reward_ticks: 80}

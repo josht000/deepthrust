@@ -116,3 +116,23 @@ For fixed-target reversions skip if the target would cross fair price. Count tho
 5. **Report separately** for DEV and TEST. Include trend, random baseline, skill, bias, skill %, Sharpe, profit factor, trades, win rate, net dollars and R, drawdown, streaks, adverse/favorable excursions, time to target, skipped setups and session-bootstrap intervals. Plot cumulative log returns against QQQ using a declared capital base. Prospectively log 50–100 unchanged paper signals per selected setup.
 
 Defer scheduled releases and shock-driven anchors until timestamped event inputs and objective anchor rules are available. Keep the live demo's discretionary edits out of both baselines.
+
+## Phase 1 implementation | Conservative evaluation screen
+
+See the [handoff](../../jj_eval_handoff.md) for commands. The [runner](../../../src/bin/jj_eval.rs) tests [32 policies](../../../configs/jj_eval.yaml) for each of three [$50K plans](../../futures_prop_firms.md). Override the two-contract reference sizing above with a single NQ contract. Take at most one reversion per New York session, 09:30–11:00, flattening on the last bar. Opening continuation, London and multiple attempts remain separate experiments.
+
+| Plan | Minimum traded days | Best day | Trailing floor | Purchase + activation |
+|---|---|---|---|---|
+| Take Profit Trader Classic | 3 | 50% | EOD | $170 + $130 |
+| TradeDay Quick Pay intraday | 5 | 30% | Intraday | $124 + $0 |
+| Alpha Futures Zero | 1 | None | EOD | $169 + $0 |
+
+Each attempt targets $3,000 net with $2,000 trailing drawdown locking at starting balance. Baseline uses BOS with 25 points risk and 18.75 points reward. Compare BOS, displacement, either and displacement followed by later BOS with stops of 20 or 25 points and targets of 12.5, 15, 18.75 or 20 points. Require room to the anchor at the modeled fill.
+
+PAL fills at next open with one adverse tick, charges $2 per side and permits stops but no targets on the entry bar. Later ambiguous brackets stop first. A normal baseline target earns $371 and a nongap stop costs $509. Nine straight target hits clear the threshold. With 20 normal bracket outcomes, 15 wins and five losses net $3,020.
+
+Rank by rolling 20-session pass rate, then lower cost per pass and shorter median time. Count flat sessions and unresolved attempts. Track passes by days 5 and 10. Cost per pass equals purchase fee divided by pass fraction plus activation, blank at zero passes. This is the break-even average cash receipt per activated account before renewals, resets and other fees. Full EV requires funded payout paths.
+
+Skip trades when remaining headroom is at most the normal stopped loss. Accounts can stall until the horizon. Assume intraday peak precedes trough, excluding stop bar range and target bar favorable extreme. Tick replay is needed for exact ordering. Alpha's $1,000 daily guard exceeds normal single-trade risk. Verify gap liquidations and discretionary rules. Exclude windows containing incomplete mornings or PAL roll blackouts. Audit entirely missing dates separately. Overlapping starts are dependent.
+
+The default runner uses PAL discovery only after `cargo run --release --bin pal -- ingest --market nq` with validated raw inputs. Databento mode uses separate volume-ranked contracts and rejects intramorning switches. Its calendar can overlap original test dates, so keep this exploratory sample separate. Signal minutes start at zero. Signals are candidates before account limits. Each run appends 96 records to results/trial_registry.jsonl.
