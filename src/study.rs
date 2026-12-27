@@ -2818,7 +2818,7 @@ impl<'a> Study<'a> {
                 .collect(),
             n_rows: s.panel.dates.len(),
             b_day: s.b_day.clone(),
-            slots: self.cfg.book_slots,
+            slots: self.cfg.account_slots(),
             periods_per_year: self.cfg.periods_per_year,
         }
     }
@@ -3082,19 +3082,19 @@ impl<'a> Study<'a> {
         if let (Some(d), Some(t)) = (&dev, &test) {
             let (ds, ts) = (d.get("skill"), t.get("skill"));
             if ds.is_finite() && ts.is_finite() && ds != 0.0 && ds.signum() != ts.signum() {
-                out.push("DECAYED: test skill sign differs from dev".into());
+                out.push("WARNING: test skill sign differs from dev".into());
             }
         }
         for (period, row) in [("dev", dev.as_ref()), ("test", test.as_ref())] {
             if let Some(row) = row {
                 if row.get("sharpe") > 2.0 {
                     out.push(format!(
-                        "review required: {period} Sharpe > 2; sanity-check for leakage"
+                        "💲 Strong Candidate: {period} Sharpe > 2; sanity-check for leakage 🔥"
                     ));
                 }
                 if row.get("pf") > 2.0 {
                     out.push(format!(
-                        "review required: {period} profit factor > 2; sanity-check for leakage"
+                        "💲 Strong Candidate: {period} profit factor > 2; sanity-check for leakage 🔥"
                     ));
                 }
             }
@@ -3366,7 +3366,7 @@ impl<'a> Study<'a> {
                     .unwrap_or(f64::NAN);
                 if strategy_total - benchmark_total >= 1.1f64.ln() {
                     flags.push(format!(
-                        "{period} strategy outperforms {benchmark_name} by at least 10% cumulative growth"
+                        "💲 {period} strategy outperforms {benchmark_name} by at least 10% cumulative growth 🔥"
                     ));
                 }
             }
@@ -4875,7 +4875,7 @@ impl<'a> Study<'a> {
                 &state.close_ff,
                 &symbol_costs,
                 end,
-                1,
+                self.cfg.account_slots(),
             );
             let mut buy_hold_r = vec![0.0; end];
             for row in 1..end {

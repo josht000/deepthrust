@@ -30,6 +30,8 @@ Scraped pinescript database in [Pine source collection](scripts/pinescript/).
 Run from the repository root. Without a variant flag, only the baseline runs.
 Named variants include the baseline; `--variants all` runs every configured
 variant as an additional trial. `--variant all` instead names a variant `all`.
+`--grid <name>` runs every cell of a `grids:` cross product (no baseline added,
+failed cells skipped) and writes an unranked `grid_raw.csv`.
 
 ```powershell
 # Run S006 variants with timing profiles.
@@ -133,3 +135,6 @@ flowchart TD
 
 With `--check-data`, each requested variant is checked and its manifest is
 written, but no study stages or timing report run.
+
+
+🔥✅💀💯💪🚀📉📈💲🤑💰💸💵⚠️❌

@@ -50,6 +50,11 @@ struct Args {
     /// run all overlays from the strategy config, plus the baseline
     #[arg(long, value_parser = ["all"])]
     variants: Option<String>,
+    /// run every cell of a `grids:` cross product from the strategy config (no baseline
+    /// added); failed cells are logged to grid_errors.csv and skipped. Raw dev/test
+    /// partition rows for every cell go to grid_raw.csv, unranked and unselected.
+    #[arg(long, conflicts_with_all = ["variant", "variants"])]
+    grid: Option<String>,
     /// folder containing daily-bar files (overrides every configured source directory)
     #[arg(long)]
     data_dir: Option<String>,
@@ -383,7 +388,67 @@ fn append_trial_record(cfg: &Config, study: &Study<'_>, results: &Path) -> Resul
     Ok(())
 }
 
+const RAW_METRICS: [&str; 13] = [
+    "trades",
+    "total_log",
+    "trend",
+    "random_pick_universe",
+    "random_pick_pool",
+    "bias",
+    "skill",
+    "skill_pct",
+    "skill_p",
+    "sharpe",
+    "pf",
+    "win_pct",
+    "max_dd_pct",
+];
+
+// One unranked row per grid cell and fill: full partition metrics for dev and test side by side.
+fn append_grid_raw(cfg: &Config, study: &Study<'_>, results: &Path) -> Result<(), String> {
+    let path = results.join(&cfg.strategy).join("grid_raw.csv");
+    let mut header = String::from("variant,fill");
+    for period in ["dev", "test"] {
+        for m in RAW_METRICS {
+            header.push_str(&format!(",{period}_{m}"));
+        }
+    }
+    let mut text = match std::fs::read_to_string(&path) {
+        Ok(t) if !t.is_empty() => t,
+        _ => format!("{header}\n"),
+    };
+    for fill in cfg.fills_list() {
+        let mut row = format!("{},{}", csv_field(&cfg.variant), csv_field(&fill));
+        for period in ["dev", "test"] {
+            let r = study
+                .row(&fill, period)
+                .ok_or_else(|| format!("missing {period} partition row for {fill}"))?;
+            for m in RAW_METRICS {
+                row.push_str(&format!(",{}", r.get(m)));
+            }
+        }
+        text = update_comparison_row(&text, &cfg.variant, &fill, &row);
+    }
+    std::fs::write(&path, text).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+fn append_grid_error(results: &Path, strategy: &str, variant: &str, err: &str) {
+    let path = results.join(strategy).join("grid_errors.csv");
+    let _ = std::fs::create_dir_all(results.join(strategy));
+    let mut text = std::fs::read_to_string(&path).unwrap_or_else(|_| "variant,error\n".into());
+    text.push_str(&format!("{},{}\n", csv_field(variant), csv_field(err)));
+    let _ = std::fs::write(&path, text);
+}
+
 fn requested_variants(args: &Args) -> Result<Vec<Option<String>>, String> {
+    if let Some(grid) = &args.grid {
+        return Ok(
+            config::grid_variant_names(&args.strategy, args.config.as_deref(), grid)?
+                .into_iter()
+                .map(Some)
+                .collect(),
+        );
+    }
     if args.variants.is_some() {
         let mut variants = vec![Some("baseline".to_string())];
         variants.extend(
@@ -436,40 +501,54 @@ fn run(args: Args) -> Result<(), String> {
     let mut symbol_overview: Option<Overview> = None;
     let mut interactive_variants = Vec::new();
     for variant in variants {
-        let cfg = config::load_config(
-            &args.strategy,
-            args.config.as_deref(),
-            &cli,
-            variant.as_deref(),
-        )?;
-        let checked = check_inputs(&cfg, &results)?;
-        println!("Input check {}:{}: {}", args.strategy, cfg.variant, checked);
-        if args.check_data {
-            continue;
-        }
-        let _v = timing::stage(&format!("variant {}", cfg.variant));
-        let mut study = Study::new(&cfg, &results, &flags);
-        for name in &stages {
-            let _g = timing::stage(name);
-            study
-                .run_stage(name)
-                .map_err(|e| format!("study stage {name:?} failed: {e}"))?;
-        }
-        // Partition results feed the trial registry; charts feed the cross-variant overview.
-        if stages.contains(&"partition") {
-            append_trial_record(&cfg, &study, &results)?;
-        }
-        if stages.contains(&"charts") {
-            interactive_variants.push(study.interactive_variant()?);
-            let next = study.symbol_overview()?;
-            if let Some(all) = &mut symbol_overview {
-                if all.dates != next.dates || all.split_row != next.split_row {
-                    return Err("variant symbol-overview calendars do not match".into());
-                }
-                all.variants.extend(next.variants);
-            } else {
-                symbol_overview = Some(next);
+        let mut cell = || -> Result<(), String> {
+            let cfg = config::load_config(
+                &args.strategy,
+                args.config.as_deref(),
+                &cli,
+                variant.as_deref(),
+            )?;
+            let checked = check_inputs(&cfg, &results)?;
+            println!("Input check {}:{}: {}", args.strategy, cfg.variant, checked);
+            if args.check_data {
+                return Ok(());
             }
+            let _v = timing::stage(&format!("variant {}", cfg.variant));
+            let mut study = Study::new(&cfg, &results, &flags);
+            for name in &stages {
+                let _g = timing::stage(name);
+                study
+                    .run_stage(name)
+                    .map_err(|e| format!("study stage {name:?} failed: {e}"))?;
+            }
+            // Partition results feed the trial registry; charts feed the cross-variant overview.
+            if stages.contains(&"partition") {
+                append_trial_record(&cfg, &study, &results)?;
+                if args.grid.is_some() {
+                    append_grid_raw(&cfg, &study, &results)?;
+                }
+            }
+            if stages.contains(&"charts") {
+                interactive_variants.push(study.interactive_variant()?);
+                let next = study.symbol_overview()?;
+                if let Some(all) = &mut symbol_overview {
+                    if all.dates != next.dates || all.split_row != next.split_row {
+                        return Err("variant symbol-overview calendars do not match".into());
+                    }
+                    all.variants.extend(next.variants);
+                } else {
+                    symbol_overview = Some(next);
+                }
+            }
+            Ok(())
+        };
+        if let Err(e) = cell() {
+            if args.grid.is_none() {
+                return Err(e);
+            }
+            let name = variant.as_deref().unwrap_or("baseline");
+            eprintln!("grid cell {name} failed: {e}");
+            append_grid_error(&results, &args.strategy, name, &e);
         }
     }
     // Publish the combined overview after all variant calendars have been checked.

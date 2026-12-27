@@ -1,4 +1,4 @@
-# PAL sweep_reclaim — Price Action Lab sweep-and-reclaim port.
+# PAL sweep_reclaim â€” Price Action Lab sweep-and-reclaim port.
 # Trades come from the PAL 5-minute engine (src/pal) over Databento ES/NQ
 # 1-minute sessions; this file only selects the dial point. Baseline =
 # funnel candidate h:sweep_reclaim:1169 (NQ, 5m/5m, long-only,
@@ -74,3 +74,62 @@ variants:
   chart1d_es: {pal_chart: 1d, pal_trigger: 1h, pal_market: es, symbols: es_1m}
   touches2_swing3: {pal_touches: 2, pal_swing: 3}
   filt_ny_news: {pal_ny_only: true, pal_skip_news: true}
+
+# Raw timeframe grids (run: --grid core  /  --grid lower_trigger).
+# Every cell is reported unranked in results/pal_sweep_reclaim/grid_raw.csv
+# (dev and test side by side); nothing is selected. Cell name = axis labels
+# joined by "_". core = trigger on the chart's own timeframe (1d -> 1h).
+grids:
+  core:
+    axes:
+      market:
+        nq: {pal_market: nq, symbols: nq_1m}
+        es: {pal_market: es, symbols: es_1m}
+      tf:
+        c1m: {pal_chart: 1m, pal_trigger: 1m}
+        c5m: {pal_chart: 5m, pal_trigger: 5m}
+        c10m: {pal_chart: 10m, pal_trigger: 10m}
+        c15m: {pal_chart: 15m, pal_trigger: 15m}
+        c30m: {pal_chart: 30m, pal_trigger: 30m}
+        c1h: {pal_chart: 1h, pal_trigger: 1h}
+        c4h: {pal_chart: 4h, pal_trigger: 4h}
+        c1d: {pal_chart: 1d, pal_trigger: 1h}
+      dir:
+        long: {pal_dir: long}
+        short: {pal_dir: short}
+        both: {pal_dir: both}
+      entry:
+        e_limit: {pal_entry: limit_at_level}
+        e_closeback: {pal_entry: close_back}
+        e_rejection: {pal_entry: rejection}
+        e_engulfing: {pal_entry: engulfing}
+        e_atclose: {pal_entry: at_close}
+        e_limitback: {pal_entry: limit_back}
+  lower_trigger:
+    axes:
+      market:
+        nq: {pal_market: nq, symbols: nq_1m}
+        es: {pal_market: es, symbols: es_1m}
+      tf:
+        c5m_t1m: {pal_chart: 5m, pal_trigger: 1m}
+        c10m_t5m: {pal_chart: 10m, pal_trigger: 5m}
+        c10m_t1m: {pal_chart: 10m, pal_trigger: 1m}
+        c15m_t10m: {pal_chart: 15m, pal_trigger: 10m}
+        c15m_t5m: {pal_chart: 15m, pal_trigger: 5m}
+        c15m_t1m: {pal_chart: 15m, pal_trigger: 1m}
+        c30m_t15m: {pal_chart: 30m, pal_trigger: 15m}
+        c30m_t10m: {pal_chart: 30m, pal_trigger: 10m}
+        c1h_t30m: {pal_chart: 1h, pal_trigger: 30m}
+        c1h_t15m: {pal_chart: 1h, pal_trigger: 15m}
+        c1h_t5m: {pal_chart: 1h, pal_trigger: 5m}
+        c4h_t1h: {pal_chart: 4h, pal_trigger: 1h}
+        c4h_t30m: {pal_chart: 4h, pal_trigger: 30m}
+        c4h_t15m: {pal_chart: 4h, pal_trigger: 15m}
+      dir:
+        long: {pal_dir: long}
+        short: {pal_dir: short}
+        both: {pal_dir: both}
+  # Same cells with the sequential daily series (trades within a session add instead
+  # of averaging); names end in _sum so legacy mean-series results stay untouched.
+  core_sum: {base: core, overlay: {daily_agg: sum}, suffix: sum}
+  lower_trigger_sum: {base: lower_trigger, overlay: {daily_agg: sum}, suffix: sum}

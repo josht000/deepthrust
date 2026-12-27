@@ -747,6 +747,10 @@ pub struct Config {
     pub pal_skip_news: bool,
     #[serde(default = "d_pal_size")]
     pub pal_size: f64,
+    /// PAL daily account series: "mean" (legacy: mean trade return per session,
+    /// diluted by trades/day) or "sum" (sequential trades add within a session).
+    #[serde(default = "d_daily_agg")]
+    pub daily_agg: String,
     #[serde(default = "d_clip")]
     pub clip: f64,
     #[serde(default = "d_cash_scale")]
@@ -1598,6 +1602,19 @@ fn d_pal_target() -> String {
 fn d_pal_size() -> f64 {
     1.0
 }
+fn d_daily_agg() -> String {
+    "mean".into()
+}
+impl Config {
+    /// Slot divisor for the daily account series; 0 = sum mode.
+    pub fn account_slots(&self) -> usize {
+        if self.daily_agg.trim().eq_ignore_ascii_case("sum") {
+            0
+        } else {
+            self.book_slots
+        }
+    }
+}
 fn d_markov_model() -> String {
     "chain".into()
 }
@@ -1937,6 +1954,99 @@ pub fn variant_names(strategy: &str, path: Option<&str>) -> Result<Vec<String>, 
         .collect()
 }
 
+/// Cross-product expansion of a `grids:` entry: every combination of the
+/// axis options, named by joining the chosen labels (axis order) with `_`.
+/// Overlays merge left to right, so later axes win on a shared key.
+fn expand_grid(name: &str, grid: &Value) -> Result<Vec<(String, Mapping)>, String> {
+    let axes = grid
+        .get("axes")
+        .and_then(Value::as_mapping)
+        .ok_or_else(|| format!("grid {name:?} needs an axes: mapping"))?;
+    let mut cells: Vec<(String, Mapping)> = vec![(String::new(), Mapping::new())];
+    for (axis, options) in axes {
+        let options = options
+            .as_mapping()
+            .filter(|o| !o.is_empty())
+            .ok_or_else(|| format!("grid {name:?} axis {axis:?} must be a nonempty mapping"))?;
+        let mut next = Vec::with_capacity(cells.len() * options.len());
+        for (prefix, overlay) in &cells {
+            for (label, extra) in options {
+                let label = label
+                    .as_str()
+                    .ok_or_else(|| format!("grid {name:?} option labels must be strings"))?;
+                let extra = extra
+                    .as_mapping()
+                    .ok_or_else(|| format!("grid {name:?} option {label:?} must be a mapping"))?;
+                let mut merged = overlay.clone();
+                for (k, v) in extra {
+                    merged.insert(k.clone(), v.clone());
+                }
+                let joined = if prefix.is_empty() {
+                    label.to_string()
+                } else {
+                    format!("{prefix}_{label}")
+                };
+                next.push((joined, merged));
+            }
+        }
+        cells = next;
+    }
+    Ok(cells)
+}
+
+fn expanded_grids(doc: &Mapping) -> Result<Vec<(String, Vec<(String, Mapping)>)>, String> {
+    let mut out: Vec<(String, Vec<(String, Mapping)>)> = Vec::new();
+    if let Some(grids) = doc.get("grids").and_then(Value::as_mapping) {
+        for (key, grid) in grids {
+            let name = key.as_str().ok_or("grid names must be strings")?;
+            // `base:` reuses an earlier grid's cells, merging `overlay:` and
+            // appending `suffix:` to each name (e.g. legacy grid re-run with sum mode).
+            if let Some(base) = grid.get("base").and_then(Value::as_str) {
+                let cells = out
+                    .iter()
+                    .find(|(n, _)| n == base)
+                    .map(|(_, c)| c.clone())
+                    .ok_or_else(|| format!("grid {name:?} base {base:?} must be defined earlier"))?;
+                let overlay = grid
+                    .get("overlay")
+                    .and_then(Value::as_mapping)
+                    .cloned()
+                    .unwrap_or_default();
+                let suffix = grid.get("suffix").and_then(Value::as_str).unwrap_or("");
+                let cells = cells
+                    .into_iter()
+                    .map(|(n, mut m)| {
+                        for (k, v) in &overlay {
+                            m.insert(k.clone(), v.clone());
+                        }
+                        let n = if suffix.is_empty() { n } else { format!("{n}_{suffix}") };
+                        (n, m)
+                    })
+                    .collect();
+                out.push((name.to_string(), cells));
+                continue;
+            }
+            out.push((name.to_string(), expand_grid(name, grid)?));
+        }
+    }
+    Ok(out)
+}
+
+/// Variant names produced by one `grids:` entry, in cross-product order.
+pub fn grid_variant_names(
+    strategy: &str,
+    path: Option<&str>,
+    grid: &str,
+) -> Result<Vec<String>, String> {
+    let doc = read_config_document(strategy, path)?;
+    let grids = expanded_grids(&doc)?;
+    let (_, cells) = grids
+        .into_iter()
+        .find(|(name, _)| name == grid)
+        .ok_or_else(|| format!("unknown grid {grid:?}"))?;
+    Ok(cells.into_iter().map(|(name, _)| name).collect())
+}
+
 /// Load one strategy config.
 pub fn load_config(
     strategy: &str,
@@ -1947,10 +2057,22 @@ pub fn load_config(
     let default = format!("configs/{strategy}.yaml");
     let path = path.unwrap_or(&default);
     let mut doc = read_config_document(strategy, Some(path))?;
-    let variants = doc
+    let mut variants = doc
         .remove("variants")
         .and_then(|v| v.as_mapping().cloned())
         .unwrap_or_default();
+    let grids = expanded_grids(&doc)?;
+    doc.remove("grids");
+    for (grid, cells) in grids {
+        for (name, overlay) in cells {
+            if variants
+                .insert(Value::String(name.clone()), Value::Mapping(overlay))
+                .is_some()
+            {
+                return Err(format!("grid {grid:?} variant {name:?} duplicates a variant name"));
+            }
+        }
+    }
     let mut overlay_text = String::new();
     if let Some(name) = variant.filter(|name| *name != "baseline") {
         let overlay = variants
@@ -2226,6 +2348,19 @@ symbols: "*"
         std::fs::write(&path, text).unwrap();
         let err = load_config("s-test", Some(path.to_str().unwrap()), &cli(), None).unwrap_err();
         assert!(err.contains("matched no *_1Day_tr.parquet files"), "{err}");
+    }
+
+    #[test]
+    fn grid_expands_cross_product_in_axis_order() {
+        let grid: Value = serde_yaml::from_str(
+            "axes: {m: {a: {x: 1}, b: {x: 2}}, t: {c1: {y: 1}, c2: {y: 2}, c3: {y: 3}}}",
+        )
+        .unwrap();
+        let cells = expand_grid("g", &grid).unwrap();
+        let names: Vec<_> = cells.iter().map(|(n, _)| n.as_str()).collect();
+        assert_eq!(names, ["a_c1", "a_c2", "a_c3", "b_c1", "b_c2", "b_c3"]);
+        assert_eq!(cells[4].1.get("x"), Some(&Value::from(2)));
+        assert_eq!(cells[4].1.get("y"), Some(&Value::from(2)));
     }
 
     #[test]

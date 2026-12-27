@@ -135,7 +135,7 @@ pub fn account_series_with_costs(
         .iter()
         .zip(&count)
         .map(|(s, c)| {
-            if weighted_mode {
+            if weighted_mode || slots == 0 {
                 *s
             } else {
                 s / c.max(slots as f64)
@@ -433,12 +433,15 @@ pub fn evaluate_fill(
             exposure
         } else {
             for trade in trades {
-                ew[trade.entry_idx] += 1.0 / count[trade.entry_idx].max(book.slots as f64);
-                xw[trade.exit_idx] += 1.0 / count[trade.exit_idx].max(book.slots as f64);
+                // sum mode (slots == 0): every trade is a full unit; no per-day dilution
+                ew[trade.entry_idx] += 1.0 / count[trade.entry_idx].max(book.slots as f64).max(1.0)
+                    * if book.slots == 0 { count[trade.entry_idx] } else { 1.0 };
+                xw[trade.exit_idx] += 1.0 / count[trade.exit_idx].max(book.slots as f64).max(1.0)
+                    * if book.slots == 0 { count[trade.exit_idx] } else { 1.0 };
             }
             count
                 .iter()
-                .map(|c: &f64| c / c.max(book.slots as f64))
+                .map(|c: &f64| c / c.max(book.slots as f64).max(1.0))
                 .collect()
         };
         if !weighted_mode {
@@ -894,6 +897,27 @@ mod tests {
             borrow_cost_per_bar: 0.0,
             dir_sign: 1.0,
         }
+    }
+
+    #[test]
+    fn same_day_trades_average_by_default_and_add_in_sum_mode() {
+        let close = vec![vec![100.0, 100.0]];
+        let leg = |px: f64| Leg {
+            col: 0,
+            entry: 1,
+            exit: 1,
+            entry_px: 100.0,
+            exit_px: px,
+            weight: 1.0,
+            entry_turnover: 1.0,
+            exit_turnover: 1.0,
+            weighted: false,
+            borrow_cost_per_bar: 0.0,
+            dir_sign: 1.0,
+        };
+        let legs = vec![leg(101.0), leg(103.0)];
+        assert!((account_series(&legs, &close, 0.0, 2, 1).0[1] - 0.02).abs() < 1e-12);
+        assert!((account_series(&legs, &close, 0.0, 2, 0).0[1] - 0.04).abs() < 1e-12);
     }
 
     #[test]

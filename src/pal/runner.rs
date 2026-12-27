@@ -51,7 +51,9 @@ fn trigger_minutes(chart: ChartId) -> u32 {
     match chart {
         ChartId::M1 => 1,
         ChartId::M5 => 5,
+        ChartId::M10 => 10,
         ChartId::M15 => 15,
+        ChartId::M30 => 30,
         ChartId::H1 => 60,
         ChartId::H4 => 240,
         ChartId::D1 => 1380,
@@ -189,10 +191,12 @@ pub fn run_version(
             continue;
         }
         let t = run_order(&ctx.bars, &ctx.ctx, ev.pos, &spec, &costs);
+        // An unfilled order holds the slot until it dies; moving on sooner
+        // would mean knowing in advance that it never fills.
+        busy_until = t.exit_bar;
         if t.reason == ExitReason::Cancelled {
             continue;
         }
-        busy_until = t.exit_bar;
         let day = ctx
             .session_dates
             .get(t.exit_session as usize)
@@ -270,5 +274,74 @@ pub fn parse_entry(s: &str) -> EntryKind {
         "at_close" => EntryKind::AtClose,
         "limit_back" => EntryKind::LimitBack,
         _ => EntryKind::LimitAtLevel,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::pal::rulebook::{Filters, LevelShape};
+    use crate::pal::setups::kind;
+    use crate::pal::synth::synth_sessions;
+
+    fn long_limit(pos: usize, price: f64) -> Event {
+        Event {
+            pos,
+            dir: Direction::Long,
+            ref_price: price,
+            stop_level: price - 20.0,
+            swing_ref: f64::NAN,
+            next_swing: f64::NAN,
+            atr: 1.0,
+            kinds: kind::SWEEP,
+            session: 0,
+            minute: pos,
+            trend: Trend::None,
+            meta: 0,
+        }
+    }
+
+    #[test]
+    fn working_order_blocks_later_signals_until_it_expires() {
+        let start = NaiveDate::from_ymd_opt(2022, 1, 3).unwrap();
+        let mut sessions = synth_sessions(start, 1, "pending-order", 1.0);
+        for b in &mut sessions[0].bars {
+            (b.open, b.high, b.low, b.close) = (100.0, 100.0, 100.0, 100.0);
+        }
+        let ctx = DetCtx::build(&sessions, &Default::default());
+        let version = Version {
+            name: "t".into(),
+            setup: "sweep_reclaim".into(),
+            chart: "1m".into(),
+            trigger: "1m".into(),
+            direction: DirSel::Both,
+            swing_strength: 2,
+            level_tol_atr: 0.25,
+            touches: 1,
+            level_shape: LevelShape::Line,
+            zone_run_min: 2,
+            zone_run_max: 5,
+            zone_atr_min: 1.5,
+            zone_atr_max: 3.0,
+            trendline_anchors: 3,
+            entry: "limit_at_level".into(),
+            stop_kind: StopKind::BeyondLevel,
+            target_kind: TargetKind::R3,
+            time_exit_bars: 96,
+            filters: Filters::default(),
+            size: 1.0,
+        };
+        // 80 never trades; 100 trades on every bar. Orders expire after 96 minutes.
+        let events = [
+            long_limit(10, 80.0),
+            long_limit(50, 100.0),
+            long_limit(200, 100.0),
+            // still working when the data ends
+            long_limit(1340, 80.0),
+            long_limit(1360, 100.0),
+        ];
+        let rr = run_version(&ctx, Market::Es, &events, &version, &HashSet::new());
+        let entries: Vec<usize> = rr.trades.iter().map(|t| t.entry_bar).collect();
+        assert_eq!(entries, vec![201]);
     }
 }

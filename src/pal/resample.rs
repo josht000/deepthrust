@@ -32,7 +32,9 @@ fn ranges_for(chart: ChartId) -> Vec<(usize, usize)> {
     match chart {
         ChartId::M1 => (0..SESSION_MINUTES).map(|i| (i, i + 1)).collect(),
         ChartId::M5 => fixed_size_ranges(5),
+        ChartId::M10 => fixed_size_ranges(10),
         ChartId::M15 => fixed_size_ranges(15),
+        ChartId::M30 => fixed_size_ranges(30),
         ChartId::H1 => fixed_size_ranges(60),
         ChartId::H4 => H4_RANGES.to_vec(),
         ChartId::D1 => vec![(0, SESSION_MINUTES)],

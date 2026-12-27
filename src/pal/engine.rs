@@ -288,7 +288,8 @@ pub fn run_order(
         }
     }
     if !filled {
-        return cancel(signal_bar, exit_bar, spec.dir);
+        // still working when the data ends
+        return cancel(signal_bar, bars.len() - 1, spec.dir);
     }
     if !exit_px.is_finite() {
         exit_px = bars[bars.len() - 1].close;

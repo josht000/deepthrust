@@ -117,7 +117,7 @@ impl DetCtx {
 
         // chart series
         let mut charts = HashMap::new();
-        for chart in ChartId::ALL {
+        for chart in ChartId::LADDER {
             if chart == ChartId::M1 {
                 // 1m chart = the raw stream
                 let mut series = ChartSeries {

@@ -80,9 +80,14 @@ pub enum ChartId {
     H1 = 3,
     H4 = 4,
     D1 = 5,
+    // Appended after the funnel's six charts so funnel keys and RNG draws
+    // over `ALL` are unchanged; only the timeframe grid uses these.
+    M10 = 6,
+    M30 = 7,
 }
 
 impl ChartId {
+    /// The PAL funnel's chart set (order = funnel key / RNG index).
     pub const ALL: [ChartId; 6] = [
         ChartId::M1,
         ChartId::M5,
@@ -92,6 +97,24 @@ impl ChartId {
         ChartId::D1,
     ];
 
+    /// Every supported timeframe, low to high.
+    pub const LADDER: [ChartId; 8] = [
+        ChartId::M1,
+        ChartId::M5,
+        ChartId::M10,
+        ChartId::M15,
+        ChartId::M30,
+        ChartId::H1,
+        ChartId::H4,
+        ChartId::D1,
+    ];
+
+    /// Chart `steps` rungs lower on the full timeframe ladder.
+    pub fn ladder_lower(self, steps: usize) -> Option<ChartId> {
+        let pos = Self::LADDER.iter().position(|c| *c == self)?;
+        pos.checked_sub(steps).map(|i| Self::LADDER[i])
+    }
+
     pub fn as_str(self) -> &'static str {
         match self {
             ChartId::M1 => "1m",
@@ -100,6 +123,8 @@ impl ChartId {
             ChartId::H1 => "1h",
             ChartId::H4 => "4h",
             ChartId::D1 => "1d",
+            ChartId::M10 => "10m",
+            ChartId::M30 => "30m",
         }
     }
 
@@ -107,7 +132,9 @@ impl ChartId {
         Some(match s {
             "1m" => ChartId::M1,
             "5m" => ChartId::M5,
+            "10m" => ChartId::M10,
             "15m" => ChartId::M15,
+            "30m" => ChartId::M30,
             "1h" => ChartId::H1,
             "4h" => ChartId::H4,
             "1d" | "d" | "daily" => ChartId::D1,
@@ -118,7 +145,7 @@ impl ChartId {
     /// The chart `steps` levels lower, if one exists.
     /// Daily setups are special-cased to trigger on 1h elsewhere.
     pub fn lower(self, steps: usize) -> Option<ChartId> {
-        let idx = self as usize;
+        let idx = Self::ALL.iter().position(|c| *c == self)?;
         idx.checked_sub(steps).map(|i| ChartId::ALL[i])
     }
 }

@@ -1,0 +1,428 @@
+// DeepThrust - PAL Sweep & Reclaim, variant es_c4h_both_e_limit
+// (market es, chart 4h / trigger 4h, direction both, entry limit_at_level)
+// Port of src/pal/setups.rs::detect_sweep + src/pal/runner.rs + src/pal/engine.rs.
+//
+// Logic (all dials = the repo baseline):
+//   * Swings: strength 2 (pivot confirmed 2 bars later).
+//   * Levels: confirmed same-kind swings clustered within 0.25 * ATR(14) of the
+//     cluster mean (1 touch is enough). Level line = mean of touches, box = [min, max].
+//     Every historical cluster stays a live level.
+//   * Sweep long : bar wicks below a support box low and closes back above it.
+//     Sweep short: bar wicks above a resistance box high and closes back below it.
+//   * Entry : limit at the level line, placed at the signal bar's close; cancelled
+//     after 96 bars unfilled.
+//   * Stop  : beyond the sweep wick +/- 0.1 * ATR(14). Signal skipped if the stop is
+//     not on the correct side of the entry.
+//   * Target: 3R from the entry. Time exit: 96 bars after the fill.
+//   * One position at a time; signals are ignored while an order is pending or open.
+// Statistics table (top right): VISIBLE = trades exiting inside the visible chart range, plus
+// fixed DEV / TEST columns (split 2023-01-01) with the partition test rows. Random-pick is an
+// analytic estimate and DEV bias is an input; the Rust study has the Monte-Carlo versions.
+// Known unavoidable differences: Rust skips fills in the 60-min pre-roll and closes at
+// futures rolls; Rust needs a 1-tick-through to hit the target; TradingView resolves
+// same-bar stop/target ordering from OHLC; pivot tie handling and ATR seeding differ slightly.
+// Use on ES / MES futures, 4h chart. The engine builds 4h bars from the CME session
+// (Globex), so TradingView 4h bars on another session template will differ slightly.
+// Pine v6: lazy and/or evaluation, strict bool (no na), no implicit int/float -> bool casts.
+//@version=6
+strategy("DeepThrust PAL Sweep & Reclaim (ES 4h, both, limit)", shorttitle = "DT-PAL-SR",
+     overlay = true, initial_capital = 100000, pyramiding = 0,
+     default_qty_type = strategy.fixed, default_qty_value = 1,
+     commission_type = strategy.commission.cash_per_contract, commission_value = 2.0,
+     slippage = 1, calc_on_every_tick = false, process_orders_on_close = false,
+     // v6 defaults to 100% margin, which silently rejects 1 ES contract on 100k. Rust has no margin model.
+     margin_long = 0, margin_short = 0,
+     max_labels_count = 500, max_lines_count = 500)
+
+// ---------- Inputs ----------
+grpS = "Signal"
+swingN     = input.int(2, "Swing strength", minval = 1, group = grpS)
+tolAtr     = input.float(0.25, "Level tolerance (x ATR)", minval = 0.01, step = 0.05, group = grpS)
+atrLen     = input.int(14, "ATR length", minval = 1, group = grpS)
+maxLevels  = input.int(1000, "Max levels tracked per side", minval = 10, group = grpS)
+enLong     = input.bool(true, "Enable longs (buy)", group = grpS)
+enShort    = input.bool(true, "Enable shorts (sell)", group = grpS)
+
+grpR = "Risk / exits"
+stopBufAtr = input.float(0.1, "Stop buffer (x ATR)", minval = 0.0, step = 0.05, group = grpR)
+targetR    = input.float(3.0, "Target (R multiple)", minval = 0.5, step = 0.5, group = grpR)
+timeBars   = input.int(96, "Time exit / order expiry (bars)", minval = 1, group = grpR)
+sizeMode   = input.string("Fixed contracts", "Sizing (baseline = 1 contract)", options = ["Risk %", "Fixed contracts"], group = grpR)
+riskPct    = input.float(1.0, "Risk % of equity per trade", minval = 0.05, step = 0.25, group = grpR)
+fixedQty   = input.int(1, "Fixed contracts", minval = 1, group = grpR)
+maxQty     = input.int(10, "Max contracts (risk sizing cap)", minval = 1, group = grpR)
+
+grpF = "Filters (off = repo baseline)"
+useTrend   = input.bool(false, "Trade only with EMA trend", group = grpF)
+trendLen   = input.int(200, "Trend EMA length", minval = 2, group = grpF)
+useDate    = input.bool(false, "Limit date range", group = grpF)
+dateFrom   = input.time(timestamp("2023-01-01 00:00 +0000"), "From", group = grpF)
+dateTo     = input.time(timestamp("2030-01-01 00:00 +0000"), "To", group = grpF)
+
+grpV = "Display"
+showLvls   = input.bool(true, "Show latest support / resistance", group = grpV)
+showSig    = input.bool(true, "Show BUY / SELL labels", group = grpV)
+
+grpT = "Statistics table"
+showTable  = input.bool(true, "Show statistics table (top right)", group = grpT,
+     tooltip = "VISIBLE counts closed trades that exit inside the visible chart range. The script re-runs whenever you scroll or zoom.")
+showSplit  = input.bool(true, "Show DEV / TEST columns", group = grpT)
+showPart   = input.bool(true, "Show partition test rows", group = grpT)
+devStart   = input.time(timestamp("2022-01-01 00:00 +0000"), "DEV start", group = grpT)
+splitTime  = input.time(timestamp("2023-01-01 00:00 +0000"), "TEST start (DEV ends)", group = grpT)
+devBias    = input.float(0.0, "DEV bias (selection haircut from the Rust study)", step = 0.01, group = grpT)
+tblFont    = input.int(11, "Table text size", minval = 8, maxval = 16, group = grpT)
+
+// ---------- Level store ----------
+// Per side: box lo/hi and running sum/count; the last element is the open cluster.
+var float[] sLo = array.new_float()
+var float[] sHi = array.new_float()
+var float[] sSum = array.new_float()
+var int[]   sCnt = array.new_int()
+var float[] rLo = array.new_float()
+var float[] rHi = array.new_float()
+var float[] rSum = array.new_float()
+var int[]   rCnt = array.new_int()
+
+f_add(float[] lo, float[] hi, float[] sm, int[] ct, float p, float tol, int cap) =>
+    n = array.size(lo)
+    merged = false
+    if n > 0
+        mean = array.get(sm, n - 1) / array.get(ct, n - 1)
+        if math.abs(p - mean) <= tol
+            array.set(lo, n - 1, math.min(array.get(lo, n - 1), p))
+            array.set(hi, n - 1, math.max(array.get(hi, n - 1), p))
+            array.set(sm, n - 1, array.get(sm, n - 1) + p)
+            array.set(ct, n - 1, array.get(ct, n - 1) + 1)
+            merged := true
+    if not merged
+        array.push(lo, p)
+        array.push(hi, p)
+        array.push(sm, p)
+        array.push(ct, 1)
+        if array.size(lo) > cap
+            array.shift(lo)
+            array.shift(hi)
+            array.shift(sm)
+            array.shift(ct)
+
+// ATR usable at a bar = ATR through the previous bar (no peeking).
+atr1 = nz(ta.atr(atrLen)[1])
+tol  = atr1 * tolAtr
+
+pLow  = ta.pivotlow(low, swingN, swingN)
+pHigh = ta.pivothigh(high, swingN, swingN)
+if not na(pLow) and atr1 > 0
+    f_add(sLo, sHi, sSum, sCnt, pLow, tol, maxLevels)
+if not na(pHigh) and atr1 > 0
+    f_add(rLo, rHi, rSum, rCnt, pHigh, tol, maxLevels)
+
+// ---------- Sweep detection ----------
+var float stopPx = na
+var float tgtPx = na
+var int sigBar = na
+
+emaTrend = ta.ema(close, trendLen)
+inRange = not useDate or (time >= dateFrom and time <= dateTo)
+flat = strategy.position_size == 0
+
+// A working limit order is kept until it fills or expires, as in the Rust runner
+// (decisions.md #17). Rust expires after 96 x 240 session minutes (about 100 4h bars).
+var bool pending = false
+var int tradesAtSig = 0
+totalTrades = strategy.closedtrades + strategy.opentrades
+if pending and (totalTrades > tradesAtSig or bar_index - sigBar >= timeBars)
+    pending := false
+canSignal = flat and not pending and atr1 > 0 and inRange and barstate.isconfirmed
+
+float sigLine = na
+float sigStop = na
+int sigDir = 0
+
+if canSignal
+    // supports first (oldest to newest), then resistances: first valid hit wins
+    if enLong and array.size(sLo) > 0 and (not useTrend or close > emaTrend)
+        for i = 0 to array.size(sLo) - 1
+            lo_ = array.get(sLo, i)
+            if low < lo_ and close > lo_
+                lvl = array.get(sSum, i) / array.get(sCnt, i)
+                stp = low - stopBufAtr * atr1
+                if stp < lvl
+                    sigDir := 1
+                    sigLine := lvl
+                    sigStop := stp
+                    break
+    if sigDir == 0 and enShort and array.size(rHi) > 0 and (not useTrend or close < emaTrend)
+        for i = 0 to array.size(rHi) - 1
+            hi_ = array.get(rHi, i)
+            if high > hi_ and close < hi_
+                lvl = array.get(rSum, i) / array.get(rCnt, i)
+                stp = high + stopBufAtr * atr1
+                if stp > lvl
+                    sigDir := -1
+                    sigLine := lvl
+                    sigStop := stp
+                    break
+
+// ---------- Orders ----------
+f_qty(float entry, float stp) =>
+    riskPts = math.abs(entry - stp)
+    q = fixedQty
+    if sizeMode == "Risk %" and riskPts > 0
+        q := int(math.floor(strategy.equity * riskPct / 100.0 / (riskPts * syminfo.pointvalue)))
+        q := math.max(1, math.min(q, maxQty))
+    q
+
+if sigDir != 0
+    strategy.cancel_all()
+    rr = math.abs(sigLine - sigStop)
+    stopPx := sigStop
+    tgtPx := sigDir == 1 ? sigLine + targetR * rr : sigLine - targetR * rr
+    sigBar := bar_index
+    pending := true
+    tradesAtSig := totalTrades
+    q = f_qty(sigLine, sigStop)
+    if sigDir == 1
+        strategy.entry("Long", strategy.long, qty = q, limit = sigLine, comment = "BUY")
+        strategy.exit("Long exit", "Long", stop = stopPx, limit = tgtPx)
+    else
+        strategy.entry("Short", strategy.short, qty = q, limit = sigLine, comment = "SELL")
+        strategy.exit("Short exit", "Short", stop = stopPx, limit = tgtPx)
+    if showSig
+        label.new(bar_index, sigDir == 1 ? low : high,
+             (sigDir == 1 ? "BUY " : "SELL ") + str.tostring(sigLine, format.mintick),
+             style = sigDir == 1 ? label.style_label_up : label.style_label_down,
+             color = sigDir == 1 ? color.green : color.red, textcolor = color.white, size = size.small)
+
+// Unfilled limit expires after timeBars bars.
+if flat and not na(sigBar) and bar_index - sigBar >= timeBars
+    strategy.cancel_all()
+
+// Time exit: Rust exits 96 bars' worth of minutes after the fill minute. Ordering the
+// close one bar early fills at the open of fill bar + 96, the closest bar-level match.
+if strategy.position_size != 0
+    eb = strategy.opentrades.entry_bar_index(0)
+    if bar_index - eb >= timeBars - 1
+        strategy.close_all(comment = "TIME")
+
+// ---------- Plots ----------
+f_last(float[] sm, int[] ct) =>
+    n = array.size(sm)
+    n > 0 ? array.get(sm, n - 1) / array.get(ct, n - 1) : na
+
+plot(showLvls ? f_last(sSum, sCnt) : na,
+     "Latest support", color.new(color.green, 40), style = plot.style_linebr)
+plot(showLvls ? f_last(rSum, rCnt) : na,
+     "Latest resistance", color.new(color.red, 40), style = plot.style_linebr)
+plot(strategy.position_size != 0 ? stopPx : na, "Stop", color.red, style = plot.style_linebr)
+plot(strategy.position_size != 0 ? tgtPx : na, "Target", color.green, style = plot.style_linebr)
+plot(useTrend ? emaTrend : na, "Trend EMA", color.new(color.gray, 30))
+
+// ---------- Statistics table ----------
+// Trades are bucketed by exit time. Units follow the Rust partition test: log returns on trade
+// notional (entry price x contracts x point value). Trend = signed exposure x this symbol's
+// close-to-close return over each trade's bars. Random-pick = analytic expectation of random
+// timing with the same exposure and costs (mean bar return x net exposure bars - commissions);
+// the Rust study uses Monte-Carlo draws. Skill = total - trend - bias; skill % = skill / total.
+type TrAcc
+    int n = 0
+    int wins = 0
+    int losses = 0
+    float grossWin = 0.0
+    float grossLoss = 0.0
+    float net = 0.0
+    float sumRet = 0.0
+    float sumLog = 0.0
+    float cost = 0.0
+    float trend = 0.0
+    float expBars = 0.0
+
+type DayAcc
+    int days = 0
+    float dSum = 0.0
+    float dSumSq = 0.0
+    int firstBar
+    int lastBar
+
+color C_BG = #101720
+color C_ALT = #141E2A
+color C_HEAD = #1A2635
+color C_TEXT = #E4EAF2
+color C_MUTED = #A3B1C2
+color C_ACCENT = #B7CBE3
+color C_UP = #00A078
+color C_DN = #DC4155
+
+int visL = nz(chart.left_visible_bar_time, 0)
+int visR = nz(chart.right_visible_bar_time, 9999999999999)
+int tblCols = showSplit ? 4 : 2
+int tblRows = showPart ? 17 : 11
+var table statsTbl = table.new(position.top_right, tblCols, tblRows, bgcolor = C_BG,
+     frame_color = #35465B, frame_width = 1, border_width = 0)
+var DayAcc dVis = DayAcc.new()
+var DayAcc dDev = DayAcc.new()
+var DayAcc dTst = DayAcc.new()
+var float[] cumLog = array.new_float(1, 0.0)
+var float lastDayEq = strategy.initial_capital
+
+f_mark(DayAcc d) =>
+    if na(d.firstBar)
+        d.firstBar := bar_index
+    d.lastBar := bar_index
+
+f_day(DayAcc d, float r) =>
+    d.days += 1
+    d.dSum += r
+    d.dSumSq += r * r
+
+f_addTrade(TrAcc a, float pnl, float ret, float costRet, float trendI, float expI) =>
+    a.n += 1
+    if pnl > 0
+        a.wins += 1
+        a.grossWin += pnl
+    else if pnl < 0
+        a.losses += 1
+        a.grossLoss -= pnl
+    a.net += pnl
+    a.sumRet += ret
+    a.sumLog += math.log(math.max(1.0 + ret, 0.000001))
+    a.cost += costRet
+    a.trend += trendI
+    a.expBars += expI
+
+// Mean close-to-close log return per bar over the bars of one window. cumLog[k] is the
+// running sum through bar k - 1, so bars first..last span cumLog[last + 1] - cumLog[first].
+f_mu(DayAcc d) =>
+    float m = na
+    if not na(d.firstBar)
+        m := (array.get(cumLog, d.lastBar + 1) - array.get(cumLog, d.firstBar)) / (d.lastBar - d.firstBar + 1)
+    m
+
+f_sgn(float v, string fmt) =>
+    na(v) ? "—" : (v > 0 ? "+" : "") + str.tostring(v, fmt)
+
+f_clr(float v) =>
+    na(v) ? C_TEXT : v > 0 ? C_UP : v < 0 ? C_DN : C_TEXT
+
+f_cell(int col, int row, string caption, string value, color vc) =>
+    color bg = row % 2 == 0 ? C_ALT : C_BG
+    if col == 1
+        table.cell(statsTbl, 0, row, caption, text_color = C_MUTED, bgcolor = bg, text_size = tblFont, text_halign = text.align_left)
+    table.cell(statsTbl, col, row, value, text_color = vc, bgcolor = bg, text_size = tblFont, text_halign = text.align_right)
+
+f_col(int col, string head, string tip, TrAcc a, DayAcc d, float bias, string biasTxt) =>
+    if col == 1
+        bool is4h = timeframe.period == "240"
+        table.cell(statsTbl, 0, 0, is4h ? "STATISTICS" : "⚠ USE 4H CHART", text_color = is4h ? C_ACCENT : color.orange, bgcolor = C_HEAD, text_size = tblFont - 1, text_halign = text.align_left, text_formatting = text.format_bold, tooltip = is4h ? "" : "This variant was built and tested on 4h bars. On other timeframes the levels, signals and 96-bar exits are different.")
+    table.cell(statsTbl, col, 0, head, text_color = C_ACCENT, bgcolor = C_HEAD, text_size = tblFont - 1, text_halign = text.align_right, text_formatting = text.format_bold, tooltip = tip)
+    float winRate = a.n > 0 ? a.wins * 100.0 / a.n : na
+    string pfTxt = a.grossLoss > 0 ? str.tostring(a.grossWin / a.grossLoss, "0.00") : a.grossWin > 0 ? "∞" : "—"
+    float mean = d.days > 0 ? d.dSum / d.days : na
+    float variance = d.days > 0 ? d.dSumSq / d.days - mean * mean : na
+    float sharpe = (not na(variance) and variance > 1e-12) ? mean / math.sqrt(variance) * math.sqrt(252.0) : na
+    float mu = f_mu(d)
+    float rnd = na(mu) ? na : mu * a.expBars - a.cost
+    float skill = a.sumLog - a.trend - bias
+    string skillPct = (a.sumLog > 0 and skill >= 0) ? str.tostring(skill / a.sumLog * 100.0, "0") + "%" : "—"
+    int r = 0
+    r += 1
+    f_cell(col, r, "Closed trades", str.tostring(a.n), C_TEXT)
+    r += 1
+    f_cell(col, r, "Winning trades", str.tostring(a.wins), C_UP)
+    r += 1
+    f_cell(col, r, "Losing trades", str.tostring(a.losses), C_DN)
+    r += 1
+    f_cell(col, r, "Win rate", na(winRate) ? "—" : str.tostring(winRate, "0.00") + "%", C_TEXT)
+    r += 1
+    f_cell(col, r, "Sum of returns", f_sgn(a.sumRet * 100.0, "0.00") + "%", f_clr(a.sumRet))
+    r += 1
+    f_cell(col, r, "Profit factor", pfTxt, C_TEXT)
+    r += 1
+    f_cell(col, r, "Sharpe (daily)", f_sgn(sharpe, "0.00"), f_clr(sharpe))
+    r += 1
+    f_cell(col, r, "Net P&L ($)", f_sgn(a.net, "0"), f_clr(a.net))
+    if showPart
+        r += 1
+        f_cell(col, r, "Total log", f_sgn(a.sumLog, "0.000"), f_clr(a.sumLog))
+        r += 1
+        f_cell(col, r, "Trend", f_sgn(a.trend, "0.000"), C_TEXT)
+        r += 1
+        f_cell(col, r, "Random-pick", f_sgn(rnd, "0.000"), C_TEXT)
+        r += 1
+        f_cell(col, r, "Bias", biasTxt, C_TEXT)
+        r += 1
+        f_cell(col, r, "Skill", f_sgn(skill, "0.000"), f_clr(skill))
+        r += 1
+        f_cell(col, r, "Skill %", skillPct, C_TEXT)
+    r += 1
+    f_cell(col, r, "Target multiple", col == 1 ? str.tostring(targetR, "0.0#") + "R" : "", C_TEXT)
+    r += 1
+    f_cell(col, r, "Stop buffer", col == 1 ? str.tostring(stopBufAtr, "0.0#") + " ATR" : "", C_TEXT)
+
+// Per-bar bookkeeping: benchmark running sum, window bar ranges, and daily equity returns.
+float prevCum = array.get(cumLog, array.size(cumLog) - 1)
+array.push(cumLog, prevCum + (bar_index > 0 ? math.log(close / close[1]) : 0.0))
+
+bool newDay = timeframe.change("1D")
+if time >= visL and time <= visR
+    f_mark(dVis)
+if time >= devStart and time < splitTime
+    f_mark(dDev)
+if time >= splitTime
+    f_mark(dTst)
+
+if newDay and bar_index > 0
+    float dayEq = nz(strategy.equity[1], strategy.initial_capital)
+    float dayRet = lastDayEq > 0 ? dayEq / lastDayEq - 1.0 : 0.0
+    lastDayEq := dayEq
+    int tPrev = nz(time[1], 0)
+    if tPrev >= visL and tPrev <= visR
+        f_day(dVis, dayRet)
+    if tPrev >= devStart and tPrev < splitTime
+        f_day(dDev, dayRet)
+    if tPrev >= splitTime
+        f_day(dTst, dayRet)
+
+if barstate.islast
+    table.clear(statsTbl, 0, 0, tblCols - 1, tblRows - 1)
+    if showTable
+        TrAcc tV = TrAcc.new()
+        TrAcc tD = TrAcc.new()
+        TrAcc tT = TrAcc.new()
+        int i0 = strategy.closedtrades.first_index
+        int i1 = strategy.closedtrades - 1
+        if i1 >= i0
+            for i = i0 to i1
+                int xt = strategy.closedtrades.exit_time(i)
+                bool inV = xt >= visL and xt <= visR
+                bool inD = xt >= devStart and xt < splitTime
+                bool inT = xt >= splitTime
+                if inV or inD or inT
+                    float sz = strategy.closedtrades.size(i)
+                    float notional = strategy.closedtrades.entry_price(i) * math.abs(sz) * syminfo.pointvalue
+                    float pnl = strategy.closedtrades.profit(i)
+                    float ret = notional > 0 ? pnl / notional : 0.0
+                    float costRet = notional > 0 ? strategy.closedtrades.commission(i) / notional : 0.0
+                    int eb = strategy.closedtrades.entry_bar_index(i)
+                    int xb = strategy.closedtrades.exit_bar_index(i)
+                    float cum0 = array.get(cumLog, eb)
+                    float dirn = sz > 0 ? 1.0 : -1.0
+                    float trendI = dirn * (array.get(cumLog, xb + 1) - cum0)
+                    float expI = dirn * (xb - eb + 1)
+                    if inV
+                        f_addTrade(tV, pnl, ret, costRet, trendI, expI)
+                    if inD
+                        f_addTrade(tD, pnl, ret, costRet, trendI, expI)
+                    if inT
+                        f_addTrade(tT, pnl, ret, costRet, trendI, expI)
+        string visTip = "Visible range (UTC)\n" + str.format_time(visL, "yyyy-MM-dd HH:mm", "UTC") + " to " + str.format_time(visR, "yyyy-MM-dd HH:mm", "UTC") + "\nTrades counted by exit time. Bias not applied."
+        string devTip = "DEV (UTC)\n" + str.format_time(devStart, "yyyy-MM-dd", "UTC") + " to before " + str.format_time(splitTime, "yyyy-MM-dd", "UTC") + "\nBias = DEV bias setting (selection haircut from the Rust study)."
+        string tstTip = "TEST (UTC)\nFrom " + str.format_time(splitTime, "yyyy-MM-dd", "UTC") + "\nBias is 0 by construction."
+        f_col(1, "VISIBLE", visTip, tV, dVis, 0.0, "—")
+        if showSplit
+            f_col(2, "DEV", devTip, tD, dDev, devBias, str.tostring(devBias, "0.000"))
+            f_col(3, "TEST", tstTip, tT, dTst, 0.0, "0.000")
+
+// ---------- Alerts ----------
+alertcondition(sigDir == 1, "BUY signal", "DT PAL sweep BUY: limit at level, stop beyond wick")
+alertcondition(sigDir == -1, "SELL signal", "DT PAL sweep SELL: limit at level, stop beyond wick")

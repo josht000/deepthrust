@@ -173,6 +173,8 @@ variant matrix, and reports (`src/family_pal.rs`,
   minute-level daily P&L remains authoritative in
   `results/pal/funnel/daily_pnl.jsonl`.
 - Reads the discovery window only — no sealed access.
+- One order or position at a time: a working order holds the slot until it
+  fills and exits, expires or is cancelled at a roll (decision #17).
 - `engine::Trade`/`partition::Leg` carry `dir_sign` (+1/−1) so short
   and `both` variants get correctly signed daily account stats
   (decision #15). Caveat: the `random_timing` baseline null hardcodes
@@ -200,6 +202,54 @@ target\release\deepthrust.exe --strategy pal_sweep_reclaim --variant baseline
 target\release\deepthrust.exe --strategy pal_sweep_reclaim --variant es,both,short,trig1m,chart15m,chart15m_t5m,chart15m_t1m,chart1h,chart1h_t15m,chart1d,chart1m,swing3,swing5,tol10,tol50,touches2,entry_closeback,entry_rejection,entry_engulfing,entry_atclose,entry_limitback,stop_swing,target1R,target2R,target_swing,filt_trend,filt_ny,filt_news,both_t1m,short_chart15,es_both,swing3_tol50,rej_stop_swing,target2R_filt_trend,chart1d_es,touches2_swing3,filt_ny_news
 :: or the full matrix via run_strats.bat
 ```
+
+### Timeframe grids (raw, unselected)
+
+`configs\pal_sweep_reclaim.yaml` has a `grids:` block (cross products of axes;
+cell name = axis labels joined by `_`). `core` = {nq, es} x {1m, 5m, 10m, 15m,
+30m, 1h, 4h, 1d} x {long, short, both} x {6 entry kinds} with the trigger on the
+chart's own timeframe (1d triggers on 1h) = 288 cells. `lower_trigger` = the
+valid lower-trigger pairs (e.g. `c15m_t5m`, `c4h_t1h`) x market x direction on
+the default entry. `ChartId` gained 10m and 30m (appended after the funnel's six
+charts, so funnel keys and draws are unchanged); `valid_triggers_grid` allows
+the same chart or 1-2 ladder rungs lower, plus every legacy-valid pair.
+
+```
+target\release\deepthrust.exe --strategy pal_sweep_reclaim --grid core --stages trades,table,partition
+target\release\deepthrust.exe --strategy pal_sweep_reclaim --grid lower_trigger --stages trades,table,partition
+```
+
+`--grid` adds no baseline, continues past failed cells (`grid_errors.csv`) and
+writes `results\pal_sweep_reclaim\grid_raw.csv`: one unranked row per cell with
+dev and test side by side (trades, total_log, trend, random-pick, bias, skill,
+skill %, p, Sharpe, PF, win %, max DD). Every cell is still a trial in
+`trial_registry.jsonl` / `variants_comparison.csv`; no cell is selected.
+
+`at_close` and `limit_back` entries only apply to break-type events, so
+sweep_reclaim has 0 trades in those 96 `core` cells (NaN metrics, not errors).
+Render the raw view with
+`C:\data\envs\trading_framework\Scripts\python.exe tools\pal_grid_report.py`:
+`grid_raw_tables.md` (timeframe x entry pivots, dev | test), `grid_heatmaps.png`
+(dev/test Sharpe on one color scale) and `grid_cumlog.png` (every cell's
+cumulative log return vs the NQ/ES buy-hold benchmark). Nothing is ranked.
+
+### TradingView port (Pine v6)
+
+`scripts\pinescript\pal_sweep_reclaim_es_c4h_both_e_limit.pine` ports the ES / 4h /
+both / `limit_at_level` cell of the `core` grid (`detect_sweep`, `run_version`,
+`run_order`). Not replicated: the pre-roll fill block and roll closes, the 1-tick-through
+target rule, and the engine's minute-level same-bar stop/target ordering.
+
+Use a 4h chart. The script sets `margin_long = 0, margin_short = 0`: Pine v6 defaults
+to 100% margin, which silently rejects a 1-contract ES order on 100k capital.
+
+Top-right statistics table: VISIBLE = trades exiting inside the visible chart range
+(the script re-runs when you scroll or zoom); DEV / TEST = fixed partitions split at
+2023-01-01 (DEV starts 2022-01-01). Rows: trades, wins, losses, win %, sum of returns,
+profit factor, daily Sharpe, net P&L, then the partition test (total log, trend,
+random-pick, bias, skill, skill %) in log returns on trade notional. Random-pick is the
+analytic expectation (mean bar return x net exposure bars - commissions) and DEV bias is
+a settings input; the Monte-Carlo random-pick and N_eff bias stay in the Rust study.
 
 ## Open items for user
 

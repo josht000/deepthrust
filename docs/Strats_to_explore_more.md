@@ -24,11 +24,23 @@
     * Max draw down >40%
     * CAGR test >80%
     * SEC filing rules changed to force insiders to report in 2023, prior it was voluntary. So might just need one big DEV batch of data for that time and forward. 
+
+-----------------------------------------------------------
+
 - **PAL_Sweep_Reclaim**
     * on NQ 1Hr, best all rounder strategy, very low max DD with CAGR >36% but only on the close of wich is tricky to implement quickly enough. 
 - **g095_ssa_trend**
     * high cagr on test with -19% max dd on test - especially tv20 variant. 
-
+- **PAL short_chart15 5m ES/NQ futures**
+    * Sweep and reclaim: variant short_chart15
+- **PAL filt_ny ES/NQ futures**
+    * Sweep and reclaim. CAGR: 22.4% / 12.6%
+- **PAL chart15m**
+    * sweep and reclaim. CAGR: 31.8% / 23.1%
+- **PAL chart1h_t15m**
+    * sweep and reclaim. CAGR: 34.6% / 24.9%
+- **PAL chart1h**
+    * sweep and reclaim. CAGR: 37.9% / 49.4%
 
 ## Summary from https://www.youtube.com/watch?v=S4lSxfH_wbg - Top 5 Volume Indicators on TradingView (Tested With UT Bot Alerts)
 
@@ -48,29 +60,3 @@ Best stack: UT Bot + 200 EMA + Volumatic VIDYA, 1.33 on 2025–2026. Where it do
 - Combine a decently fast signal with at least a break even profit on some time frame with a regime filter (200 EMA), and a confirmation volume indicator. 
 - This stacking of several small "experts" creates a robust system. keeps you from getting stopped out in choppy markets and giving back all profit. Still not a very high hit rate BUT these are TREND FOLLOWERS so we are required to ride the winners for longer, cut losers quickly. 
 - 
-
-
-## Summary from https://www.youtube.com/watch?v=tSTd_kvNFGw&list=LL&index=6 - Top 10 Most Accurate Indicators on TradingView in 2026 (Backtested)
-
-I tested 36 of the most popular TradingView indicators (buy/sell signals, line crosses, oscillators and chart tools) on Bitcoin, Ethereum, Solana, gold, EURUSD, USDJPY, the S&P 500 and the Nasdaq 100. Default settings, rebuilt from their own source code, no repainting, on the 1 hour, 4 hour and daily charts, with fees, spread and slippage included: 523,145 signals and 1,119,071 simulated trades.
-
-Then I raced every indicator against 60 coin-flip traders using the same markets, stop, trend filter and number of trades. Only 14 beat the coin by a real margin (15%+), in both halves of the data, on at least 3 of 4 markets, and on the 4 hour chart too. Here are the best 10.
-
-🏆 The top 10 (daily chart, 200 EMA trend filter, 1.5 ATR stop, exit on the opposite signal; profit factor after costs vs the coin flip):
-- #10 Optimized Trend Tracker [KivancOzbilgic] · PF 1.57 (coin 1.31)
-- #9 Williams Alligator · PF 1.61 (coin 1.34)
-- #8 Nadaraya-Watson Rational Quadratic Kernel [jdehorty] · PF 1.42 (coin 1.18)
-- #7 Chandelier Exit [everget] · PF 1.66 (coin 1.36)
-- #6 Hull Suite [InSilico] · PF 1.61 (coin 1.31)
-- #5 Ultimate RSI [LuxAlgo] · PF 1.50 (coin 1.21)
-- #4 Zero-Lag MA Trend Levels [ChartPrime] · PF 1.76 (coin 1.37)
-- #3 EMA 9 / 21 Cross · PF 1.78 (coin 1.33)
-- #2 AlphaTrend [KivancOzbilgic] · PF 2.03 (coin 1.44)
-- #1 Donchian Channels · PF 2.11 (coin 1.46)
-
-What the test showed:
-• On the 1 hour chart almost nothing worked after costs. The daily chart was best.
-• The 200 EMA filter did a lot of the work: even random entries made money with it on the daily chart.
-• The profits came mostly from longs (typical PF about 2 for longs, 1.1 for shorts in the top 10).
-• Every top-10 indicator lost more trades than it won (win rates 30–36%). The edge came from letting winners run.
-• The simplest tools won: Donchian Channels and two EMAs beat every machine-learning indicator in the test.

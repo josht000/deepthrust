@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Video-grounded NQ Trading Playbook</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #182230;
+      --muted: #526174;
+      --line: #d8e0e8;
+      --paper: #fff;
+      --wash: #f2f5f8;
+      --blue: #174ea6;
+      --green: #176b48;
+      --amber: #8b5600;
+      --red: #a12b31;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0 auto;
+      max-width: 1120px;
+      padding: 28px 34px 60px;
+      background: var(--wash);
+      color: var(--ink);
+      font: 16px/1.58 "Segoe UI", Arial, sans-serif;
+    }
+    header, section, footer {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      margin: 0 0 20px;
+      padding: 24px 28px;
+    }
+    h1 { font-size: clamp(2rem, 4vw, 3rem); line-height: 1.1; margin: 0 0 10px; }
+    h2 { font-size: 1.55rem; margin: 0 0 14px; }
+    h3 { font-size: 1.15rem; margin: 22px 0 8px; }
+    p { margin: 8px 0 12px; }
+    a { color: var(--blue); overflow-wrap: anywhere; }
+    nav { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 18px; }
+    nav a { font-size: .93rem; font-weight: 600; text-decoration: none; }
+    .sub { color: var(--muted); font-size: 1.04rem; }
+    .note, .warning, .callout {
+      border-left: 4px solid var(--blue);
+      background: #edf4ff;
+      margin: 14px 0;
+      padding: 12px 15px;
+    }
+    .warning { border-color: var(--red); background: #fff1f0; }
+    .callout { border-color: var(--amber); background: #fff7e8; }
+    .tag {
+      border-radius: 4px;
+      display: inline-block;
+      font-size: .72rem;
+      font-weight: 800;
+      letter-spacing: .04em;
+      margin: 0 5px 2px 0;
+      padding: 1px 6px;
+      vertical-align: .08em;
+      white-space: nowrap;
+    }
+    .stated { background: #e8f4ed; color: var(--green); }
+    .inferred { background: #fff2d8; color: var(--amber); }
+    .researched { background: #e9efff; color: var(--blue); }
+    .missing { color: var(--muted); font-style: italic; }
+    .stamp { color: var(--muted); font-size: .9rem; font-weight: 600; }
+    table { border-collapse: collapse; margin: 14px 0 20px; width: 100%; }
+    th, td { border: 1px solid var(--line); padding: 9px 10px; text-align: left; vertical-align: top; }
+    th { background: #edf1f5; }
+    tbody tr:nth-child(even) { background: #fafbfd; }
+    .scroll { overflow-x: auto; }
+    figure { margin: 18px 0; }
+    figure img { border: 1px solid var(--line); border-radius: 7px; display: block; max-width: 100%; }
+    figcaption { color: var(--muted); font-size: .88rem; margin-top: 5px; }
+    .two-col { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .card { border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
+    .card h3 { margin-top: 0; }
+    code { background: #eef1f4; border-radius: 3px; padding: 1px 4px; }
+    ul, ol { padding-left: 22px; }
+    li { margin: 5px 0; }
+    .small { color: var(--muted); font-size: .9rem; }
+    @media (max-width: 700px) {
+      body { padding: 12px; }
+      header, section, footer { padding: 18px; }
+      .two-col { grid-template-columns: 1fr; }
+    }
+    @media print {
+      body { background: #fff; max-width: none; padding: 0; }
+      header, section, footer { break-inside: avoid; border-color: #bbb; }
+      nav { display: none; }
+      a { color: inherit; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <p class="small">Source video: KHEQ5g55dQ4 · Research checked 25 December 2026</p>
+  <h1>Nasdaq Futures Paper-Trading Playbook</h1>
+  <p class="sub">A video-grounded, rules-first reconstruction of the open continuation and fair-price reversion ideas, with a live-demo audit, prop-firm constraints, cost model, and test plan.</p>
+  <div class="warning"><strong>Paper-trading research, not trading advice.</strong> The speaker’s claims about payouts and “positive EV” are not validated performance evidence. Do not use this document to trade real money or buy an evaluation. The live segment includes discretionary edits and rule departures; several critical parameters are not specified.</div>
+  <p><strong>Evidence labels:</strong> <span class="tag stated">STATED</span> spoken or shown in the video; <span class="tag inferred">INFERRED</span> a conservative reading of chart/board evidence; <span class="tag researched">RESEARCHED</span> external source, linked. “Not specified” means the video does not give an executable rule.</p>
+  <nav>
+    <a href="#summary">Summary</a><a href="#market">Common market rules</a><a href="#open">1. Open continuation</a>
+    <a href="#reversion">2. Fair-price reversion</a><a href="#news">News playbook</a><a href="#audit">Demo audit</a>
+    <a href="#firms">Prop firms</a><a href="#expectancy">Costs &amp; odds</a><a href="#checklists">Checklists</a>
+    <a href="#questions">Open questions &amp; backtest</a><a href="#sources">Sources</a>
+  </nav>
+</header>
+
+<section id="summary">
+  <h2>Executive summary</h2>
+  <ul>
+    <li><span class="tag stated">STATED</span> The speaker describes “fair pricing theory” on Nasdaq futures and two primary trade shapes: an opening-move continuation and a reversion toward a chosen “fair price” (<span class="stamp">00:02:00–00:08:02</span>).</li>
+    <li><span class="tag stated">STATED</span> The stated chart execution is one-minute price action; a five-minute chart may be used to form a six-to-twelve-hour bias. No indicator is part of the stated signal (<span class="stamp">00:05:01–00:06:02</span>).</li>
+    <li><span class="tag stated">STATED</span> The most reproducible open-trade numbers are roughly 25 index points of risk and 38 points of reward (about 1:1.5). For an opening candle larger than 25 points, he doubles those distances and halves contract count (<span class="stamp">00:04:01–00:05:01</span>; board below).</li>
+    <li><span class="tag stated">STATED</span> Reversion entries are described as either a displacement candle or a break of a local wick-defined structure; the target is toward the selected fair-price level. The speaker stops taking reversion attempts after three consecutive losses in a session (<span class="stamp">00:05:01–00:07:02; 00:40:12</span>).</li>
+    <li><span class="tag inferred">INFERRED</span> These are not fully mechanical strategies as demonstrated. “Fair price,” the bias, which account gets which target, sizing, and some entry triggers are discretionary or vendor-account dependent.</li>
+  </ul>
+  <div class="callout"><strong>Important distinction:</strong> The demo adapts targets and stops to account rules, enters before some one-minute candles close, uses early wick-rejection entries, and sometimes keeps trading after multiple losses. Those are deviations from the clean board description, not harmless details to silently copy.</div>
+  <figure>
+    <a href="KHEQ5g55dQ4_frames/frame_00-03-36.jpg"><img src="KHEQ5g55dQ4_frames/frame_00-03-36.jpg" alt="Blackboard introduces fair pricing theory and 9:30 open"></a>
+    <figcaption>Board evidence at 00:03:36: the reference is the 9:30 a.m. New York open. Click the image for the indexed source frame.</figcaption>
+  </figure>
+</section>
+
+<section id="market">
+  <h2>Shared market, chart and session definitions</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Item</th><th>Reconstructed rule</th><th>Evidence / uncertainty</th></tr></thead>
+    <tbody>
+      <tr><td>Market and instrument</td><td>Nasdaq futures. The live chart is labeled <strong>NQ1! / Nasdaq 100 E-mini Futures / CME</strong>. The video does not specify whether to trade NQ versus MNQ in every account; the demo names NQ futures.</td><td><span class="tag stated">STATED</span> 00:03:00–00:04:01; on-screen chart, 00:56:44 and 01:17:20. <span class="tag researched">RESEARCHED</span> CME specs: NQ = $20/index point; MNQ = $2/point; both tick 0.25 point (NQ $5/tick, MNQ $0.50/tick). <a href="https://www.cmegroup.com/markets/equities/nasdaq/e-mini-nasdaq-100.contractSpecs.html">CME NQ contract specs</a>, <a href="https://www.cmegroup.com/markets/equities/nasdaq/micro-e-mini-nasdaq-100/specs">CME MNQ specs</a>.</td></tr>
+      <tr><td>Execution chart</td><td>One-minute candles for all entry signals in the described setups. The five-minute chart is an optional view for the higher-timeframe bias; the alternative is reviewing the prior 12 hours on one-minute candles.</td><td><span class="tag stated">STATED</span> 00:05:01–00:06:02. Screenshots also show the one-minute interval, e.g. 00:56:44.</td></tr>
+      <tr><td>Indicators</td><td>No indicator-based entry condition is stated. A session-VWAP label is visible on a live chart, but the speaker describes his system as price action/no indicators; the video does not establish that VWAP is used to decide trades.</td><td><span class="tag stated">STATED</span> 00:18:04. <span class="tag inferred">INFERRED</span> UI-only VWAP is not evidence of a signal rule; see 01:17:20 screenshot.</td></tr>
+      <tr><td>Sessions</td><td>First 90 minutes of New York (9:30–11:00 a.m. ET), Asia, and New York PM (2:00 p.m. ET open); he also says the idea works for London. The exact Asia/London hours, time zone conventions beyond ET for New York, and holiday/early-close handling are <span class="missing">not specified</span>.</td><td><span class="tag stated">STATED</span> 00:11:48–00:12:34; 00:40:12–00:41:54. 9:30 a.m. is a reference/open, not a hard target after 11:00.</td></tr>
+      <tr><td>Higher-timeframe bias</td><td>For reversion, invert the previous 6–12 hours’ move. He says the five-minute chart can be used to find it, or one-minute data over 12 hours. This is not made objective: direction, lookback selection, trend threshold and what counts as “inverting” are <span class="missing">not specified</span>.</td><td><span class="tag stated">STATED</span> 00:04:01–00:06:02. <span class="tag inferred">INFERRED</span> Needs a measurable definition before a backtest or independent paper trader can reproduce it.</td></tr>
+    </tbody>
+  </table></div>
+  <p><span class="tag researched">RESEARCHED</span> All times below use U.S. Eastern Time unless noted. Convert for daylight-saving time and the trader’s platform clock; verify the calendar on each date.</p>
+</section>
+
+<section id="open">
+  <h2>Strategy 1 — Session-open continuation</h2>
+  <p><strong>Idea:</strong> Treat the opening burst of volume as a potentially “unfair” move and take one continuation trade in the first candle’s direction, but only when that direction agrees with the stated higher-timeframe bias and breaks prior structure (<span class="stamp">00:03:00–00:05:01</span>).</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Element</th><th>Paper-trading rule</th><th>Label and video timestamp</th></tr></thead>
+    <tbody>
+      <tr><td>Market / chart / time</td><td>NQ Nasdaq futures; one-minute chart. First trade at a session open. New York example: 9:30 a.m. ET. Session duration is 90 minutes; the “open” only remains a reversion reference for the first 90 minutes.</td><td><span class="tag stated">STATED</span> 00:03:00–00:04:01, 00:05:01–00:06:02, 00:11:48–00:12:34, 00:40:12–00:40:54.</td></tr>
+      <tr><td>Setup / direction</td><td>Record the opening price and direction/color of the first candle. Take a continuation only if it agrees with the higher-timeframe bias and breaks structure of the preceding candles. The bias itself is the previous 6–12 hours inverted; its exact calculation is <span class="missing">not specified</span>.</td><td><span class="tag stated">STATED</span> 00:03:00–00:05:01. Board illustration shows the 9:30 anchor and the first move: <a href="KHEQ5g55dQ4_frames/frame_00-04-14.jpg">00:04:14 frame</a>.</td></tr>
+      <tr><td>Entry / order</td><td>Enter in the opening candle’s direction after the structure break. For reproducible paper trades, require the one-minute candle to close before counting a break; this is the video’s stated general confirmation convention, not a separately timed open-trade rule. Exact order type is <span class="missing">not specified</span>; the demo often uses immediate market entries.</td><td><span class="tag stated">STATED</span> 00:04:01–00:05:01 and 00:18:04. <span class="tag inferred">INFERRED</span> Closing the candle resolves the conflict between the board’s break condition and the fast demo.</td></tr>
+      <tr><td>Initial stop / target</td><td>Nominal stop: 25 index points. Nominal target: 38 points (the board depicts about 1:1.5, with $500 risk / $750 reward in its example). If the opening candle exceeds 25 points, use approximately 50-point risk / 76-point target and half the contract count to keep dollar exposure roughly constant. No chart-level stop location is specified.</td><td><span class="tag stated">STATED</span> 00:04:01–00:05:01; board image <a href="KHEQ5g55dQ4_frames/frame_00-05-24.jpg">00:05:24</a> and <a href="KHEQ5g55dQ4_frames/frame_00-06-38.jpg">00:06:38</a>. Board rounds the target and dollars; 38 × $20 = $760 on one NQ, so treat $750 as approximate.</td></tr>
+      <tr><td>Size / account risk</td><td>Size is adjusted to the prop account’s selected dollar risk/target. No universal risk percentage, contract-sizing formula, max NQ/MNQ count, or portfolio exposure cap is <span class="missing">specified</span>.</td><td><span class="tag stated">STATED</span> 00:08:02–00:09:02. The board’s $500/$750 is an example, not a user-specific risk prescription.</td></tr>
+      <tr><td>Trade management</td><td>Use the static target/stop for this opening setup as described. Break-even, partial exits, trailing, and a time-based exit for this trade are <span class="missing">not specified</span>. A general “wait for candle close” statement appears later, but the demo sometimes enters before a close.</td><td><span class="tag stated">STATED</span> 00:04:01–00:05:01; 00:18:04. <span class="tag inferred">INFERRED</span> Do not import the reversion’s separate three-loss rule into continuation trades.</td></tr>
+      <tr><td>Invalidation / no-trade</td><td>No qualifying structure break; first-candle direction conflicts with the bias; or the account’s position/risk limits would be exceeded. The video gives no objective definition for a “weak” open, maximum spread, volatility ceiling, or data-feed failure.</td><td><span class="tag stated">STATED</span> 00:04:01–00:05:01. <span class="tag inferred">INFERRED</span> These are the direct logical complements of the stated conditions, not additional tested filters.</td></tr>
+      <tr><td>News selection</td><td>The session open itself is treated as a volume event. No scheduled release is required for this setup. The video does not specify a blackout interval around news for this strategy.</td><td><span class="tag stated">STATED</span> 00:03:00–00:04:01; 00:11:48–00:12:34. News-event-specific rules are in <a href="#news">News playbook</a>.</td></tr>
+      <tr><td>Max trades / daily stop</td><td>“Once a day, every session that opens” describes the initial continuation, but total per-session/day trade cap and daily loss limit are <span class="missing">not specified</span>. Demo layering across accounts changes total exposure.</td><td><span class="tag stated">STATED</span> 00:03:00–00:04:01; 00:37:10–00:40:12.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note"><strong>Faithful paper-trade baseline:</strong> use one NQ-equivalent risk unit per account only after independently translating the fixed dollar risk into contracts; record the bias, opening candle close, and exact structure level. Do not reproduce “as many accounts as possible” as a position-sizing rule.</div>
+</section>
+
+<section id="reversion">
+  <h2>Strategy 2 — Fair-price reversion</h2>
+  <p><strong>Idea:</strong> After an opening or event-driven displacement, trade back toward an anchor believed to represent fair value. The anchor changes by context; this is the largest source of discretion in the method (<span class="stamp">00:04:01–00:07:02; 00:13:00–00:15:01; 00:40:54–00:41:54</span>).</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Element</th><th>Paper-trading rule</th><th>Label and video timestamp</th></tr></thead>
+    <tbody>
+      <tr><td>Reference / setup</td><td>After an initial session move, mark the session open (New York example: 9:30 a.m. ET) as the fair-price target. For scheduled news, use the pre-release price. Following an unexpected shock, the speaker reassigns fair price to the most recent post-shock consolidation. Define the anchor before entry and log why it is current.</td><td><span class="tag stated">STATED</span> 00:04:01–00:05:01; 00:13:00–00:15:01; 00:40:54–00:41:54. <span class="tag inferred">INFERRED</span> Freeze the anchor before each trade to avoid hindsight edits.</td></tr>
+      <tr><td>Entry A: displacement</td><td>On one-minute candles, require both: (1) current candle body larger than the prior candle’s body; and (2) close beyond the prior candle’s wick in the direction of the fair-price target. Enter in the direction of fair price after the close. Both conditions are required; a larger body alone is not enough.</td><td><span class="tag stated">STATED</span> 00:05:01–00:06:02; confirmed in example at 00:54:41 and 01:04:44. The chart at 01:04:44 shows the larger-body/close-beyond-wicks test being applied.</td></tr>
+      <tr><td>Entry B: break of structure</td><td>Identify a local swing wick lower than the wicks of the two candles on either side (mirror the rule for a high). Enter toward fair price when a candle closes through that swing level. More prominent structure is described as stronger; the video uses small intra-candle structures for earlier entries.</td><td><span class="tag stated">STATED</span> 00:06:02–00:07:02; 00:54:41–00:55:41. <span class="tag inferred">INFERRED</span> The mirror rule for highs is the symmetrical reading; the speaker’s spoken example focuses on a low.</td></tr>
+      <tr><td>Order type</td><td>The speaker describes entering immediately once a qualifying candle closes; in the demo he uses market orders and, at least once, a limit order at a chosen distance. The standard strategy’s order type is <span class="missing">not specified</span>.</td><td><span class="tag stated">STATED</span> 00:55:41–00:56:42; 01:17:50; 01:33:03.</td></tr>
+      <tr><td>Stop loss</td><td>For a reversion, a stop above/below the local structure is mentioned as an option, but the speaker primarily selects a static dollar risk from an account-specific optimization. He lists common stop distances of 25, 37.5, 50 and 75 points; no universal technical invalidation or selection formula is supplied. Treat the stop rule as <span class="missing">not specified</span> beyond “static and account-optimized.”</td><td><span class="tag stated">STATED</span> 00:56:42–01:00:43. The stated stop is not necessarily beyond the chart swing; this is not a fixed “stop behind structure” system.</td></tr>
+      <tr><td>Target</td><td>Trade toward the chosen fair-price level (open, pre-news price, or post-shock consolidation). For prop accounts, the actual target may be a fixed account-dollar objective, even if it falls short of or goes beyond fair price. Target point distance, contract count, and risk/reward therefore vary by account and are <span class="missing">not specified</span> as one standard rule.</td><td><span class="tag stated">STATED</span> 00:07:02–00:09:02; 00:56:42–01:00:43. <span class="tag inferred">INFERRED</span> An account-specific objective is not interchangeable with a price-based target.</td></tr>
+      <tr><td>Break-even / partials / trail</td><td>No standard partial or trailing rule is defined. Break-even is used selectively in the demo, not as a mandatory board rule. The reversion setup is usually held for its static target or stop.</td><td><span class="tag stated">STATED</span> 00:56:42–01:00:43; demo change at 01:30:02–01:31:02. Otherwise <span class="missing">not specified</span>.</td></tr>
+      <tr><td>Invalidation</td><td>Three consecutive losing reversion attempts in one session: stop taking reversion trades; the speaker reads this as evidence that price may be trending and the anchor is no longer fair. A fast move on unexpected news can also force a new fair-price anchor at the later consolidation.</td><td><span class="tag stated">STATED</span> 00:01:00–00:02:00; 00:40:12–00:41:54. Exact treatment of losses across accounts or across separate sessions is <span class="missing">not specified</span>.</td></tr>
+      <tr><td>Risk / frequency</td><td>Account-optimized dollar risk; no fixed percentage or risk-of-ruin limit is given. Reversions may be layered across multiple accounts. No per-day maximum, total correlated exposure cap, or universal daily loss limit is <span class="missing">specified</span>.</td><td><span class="tag stated">STATED</span> 00:07:02–00:09:02; 00:37:10–00:40:12.</td></tr>
+    </tbody>
+  </table></div>
+  <figure>
+    <a href="KHEQ5g55dQ4_frames/frame_00-06-38.jpg"><img src="KHEQ5g55dQ4_frames/frame_00-06-38.jpg" alt="Blackboard shows example risk and reward and fair-price anchor"></a>
+    <figcaption>Board screenshot: a 9:30 reference, example reward/risk, and example structure. The hand-drawn schematic is not a complete order specification.</figcaption>
+  </figure>
+</section>
+
+<section id="news">
+  <h2>News-event variations and information sources</h2>
+  <p>The interview treats expected and unexpected news as different fair-price problems, not as a simple “good number = buy / bad number = sell” system (<span class="stamp">00:11:48–00:18:04</span>).</p>
+  <figure>
+    <a href="KHEQ5g55dQ4_frames/frame_00-13-00.jpg"><img src="KHEQ5g55dQ4_frames/frame_00-13-00.jpg" alt="Blackboard labels expected and unexpected news events"></a>
+    <figcaption>Board at 00:13:00 separates expected from unexpected news. The video does not set a numeric surprise threshold.</figcaption>
+  </figure>
+  <div class="two-col">
+    <div class="card">
+      <h3>Scheduled / “expected” release</h3>
+      <ul>
+        <li><span class="tag stated">STATED</span> The example is 8:30 a.m. ET red-folder news such as CPI or PPI. The speaker’s premise is that the pre-release move has already priced a forecast and an initial release spike may revert to the pre-news price (<span class="stamp">00:12:34–00:14:01</span>).</li>
+        <li><span class="tag stated">STATED</span> Apply the same displacement/BOS entry in the direction of the pre-news anchor (<span class="stamp">00:14:01–00:15:01</span>).</li>
+        <li><span class="tag inferred">INFERRED</span> “Close to forecast” is a qualitative premise only. No surprise threshold, release component weighting, revision rule, minimum volatility, wait period, or exact event whitelist is specified.</li>
+        <li><span class="tag stated">STATED</span> The video does not define how to compare actual with forecast for a trade. It mentions that the forecast is often close, not that the actual value has a reliable directional meaning (<span class="stamp">00:13:00–00:14:01</span>).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Unexpected shock / “news drift”</h3>
+      <ul>
+        <li><span class="tag stated">STATED</span> Examples are an unexpected post/tweet, speech, or Fed-chair comment. The speaker says the fair value may shift; mark the latest consolidation after the jump as a new anchor (<span class="stamp">00:14:01–00:15:01; 00:41:54</span>).</li>
+        <li><span class="tag stated">STATED</span> A continuation in the direction of the shock may be taken, and a later BOS can supply another continuation entry. The speaker describes a large stop and no fixed profit target; exit after a candle-close break of structure against the trade (<span class="stamp">00:15:01–00:18:04</span>).</li>
+        <li><span class="tag inferred">INFERRED</span> “Get in as soon as you see that tweet” is not an operational trigger; paper-test only after a timestamped, observable price-action rule. A social-media alert by itself is not a repeatable signal.</li>
+        <li><span class="tag stated">STATED</span> After a shock, price can also revert to the new consolidation anchor; no objective rule distinguishes continuation from reversion before the trade (<span class="stamp">00:15:01–00:16:01</span>).</li>
+      </ul>
+    </div>
+  </div>
+  <div class="warning"><strong>Actual vs. forecast:</strong> There is no stated numeric comparison rule. “Forecast” is usually vendor-reported market consensus, not an official BLS/BEA forecast. Do not convert an actual-minus-consensus difference into a direction without separately testing the event, its components, revisions, and the market’s pre-release positioning. In this playbook the missing rule remains <em>not specified</em>.</div>
+  <h3>Where to check the calendar and release</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Need</th><th>Source</th><th>Access / use</th></tr></thead>
+    <tbody>
+      <tr><td>Employment, CPI, PPI release dates and actual reports</td><td><a href="https://www.bls.gov/schedule/home.htm">BLS release calendar</a> and <a href="https://www.bls.gov/news.release/">BLS news releases</a></td><td><span class="tag researched">RESEARCHED</span> Free, official; the BLS calendar offers an ICS feed. Examples include Employment Situation and CPI at 8:30 a.m. ET; verify the date-specific schedule.</td></tr>
+      <tr><td>GDP, Personal Income and Outlays / PCE</td><td><a href="https://www.bea.gov/news/schedule/next-year">BEA release schedule</a></td><td><span class="tag researched">RESEARCHED</span> Free, official schedule and calendar subscription. BEA’s schedule lists release times and report contents; use its release page for the actual value.</td></tr>
+      <tr><td>FOMC decisions, statements and minutes</td><td><a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm">Federal Reserve FOMC calendars</a></td><td><span class="tag researched">RESEARCHED</span> Free, official meeting calendar and linked policy documents. Check the specific meeting for statement / press-conference timing.</td></tr>
+      <tr><td>Consensus forecast and fast alerts</td><td>Calendar vendors such as <a href="https://www.tradingeconomics.com/calendar">Trading Economics</a> or <a href="https://www.investing.com/economic-calendar/">Investing.com</a>; professional terminals/newswires such as Bloomberg or Reuters</td><td><span class="tag researched">RESEARCHED</span> Vendor calendars generally offer free web views with paid data/alert tiers; terminal/newswire products are paid. Forecast is a vendor consensus estimate, not an official agency forecast. Check time zone and revisions against the official release.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small">For a scheduled event: check the official release time, consensus source/time, prior reading and revisions, affected subcomponents, and account-specific blackout rules before the session. Record the release-time price and anchor without hindsight. The video gives no pre/post-news wait interval.</p>
+</section>
+
+<section id="audit">
+  <h2>Board rules vs. live demonstration</h2>
+  <p>This audit separates what the video claims from what the narrated demo reports. The indexed screenshots confirm one-minute NQ charts, account order tickets and selected target/stop annotations; they do not provide a complete fills/export ledger. Amounts below are reported by the speaker, not independently verified broker statements.</p>
+  <figure>
+    <a href="KHEQ5g55dQ4_frames/frame_01-17-20.jpg"><img src="KHEQ5g55dQ4_frames/frame_01-17-20.jpg" alt="Live-demo one-minute NQ chart and account order ticket"></a>
+    <figcaption>Live-demo frame 01:17:20: NQ one-minute chart and a dollar-denominated order ticket. It confirms displayed controls, not the final account ledger.</figcaption>
+  </figure>
+  <div class="scroll"><table>
+    <thead><tr><th>Video time / episode</th><th>Trade(s) and reported result</th><th>Board rule compared with the demo</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Day 1 — opening continuation</strong><br>01:17:50; recap 01:22:52–01:23:53</td>
+        <td>Speaker later says an open continuation long won about $1,200, but he did not record that entry. Entry price, candle close, stop, target and account are not shown in a complete sequence.</td>
+        <td><span class="tag stated">STATED</span> A continuation is a planned first trade. <span class="tag inferred">INFERRED</span> Cannot verify whether the required bias and structure break were present. Treat result and compliance as unverified, not as evidence of a valid setup.</td>
+      </tr>
+      <tr>
+        <td><strong>Day 1 — short reversions</strong><br>01:17:50–01:21:52</td>
+        <td>First short was described as early, based on a wick rejecting longs / a failed push rather than a fully confirmed displacement; a second short was added after more confirmation. The speaker reports account-specific targets of about $3,210 and $1,500, both reached.</td>
+        <td><span class="tag stated">STATED</span> The board trigger is a confirmed displacement or close through local structure toward fair price. <span class="tag stated">STATED</span> The speaker admits “a little bit early” and “a little bit 50/50” at 01:17:50–01:18:51; elsewhere the second entry is described as stronger. <span class="tag inferred">INFERRED</span> The first entry is a rule deviation; the second may be valid, but the exact candle/close cannot be verified from narration alone. Dollar-target optimization takes precedence over the price-level target.</td>
+      </tr>
+      <tr>
+        <td><strong>Day 1 — long reversions after the short sequence</strong><br>01:21:52–01:23:53</td>
+        <td>He waits for a move away, attempts longs back toward the open, reports the first loss, takes a second/final attempt, then exits/stops after price breaks structure short. He summarizes approximately −$2,000 on the losing account(s), offset by earlier winners.</td>
+        <td><span class="tag stated">STATED</span> Three consecutive reversion losses in a session is the stated cutoff. <span class="tag inferred">INFERRED</span> Stopping after two losses is more conservative than the cutoff, but the exact account aggregation and stop placement are not shown. Triggering a second attempt after the first loss is consistent with the video’s “bias still intact” discretion, not an independent signal rule.</td>
+      </tr>
+      <tr>
+        <td><strong>Day 2 — open continuation and flip</strong><br>01:24:54–01:30:02</td>
+        <td>Three BluSky buffer accounts and two FXIFY funded accounts have different dollar objectives. The opening short is entered very early; the narration says the first second was red, the bias was short, and the BOS/displacement was weak but “counts.” Additional shorts are considered; after rejection, the speaker switches long, targets 25 points on one account and 50 on another after an earlier −25-point loss, then moves one trade to break-even near the chosen fair-price level.</td>
+        <td><span class="tag stated">STATED</span> The clean rules require the first candle direction plus structure break; entries should be confirmed at candle close. <span class="tag stated">STATED</span> He describes entering within the first seconds / mid-candle and acknowledges weak structure at 01:25:55–01:28:01: an execution-timing deviation. The longer target is a loss-recovery/account objective, not the board’s standard 38-point target. Break-even is an ad hoc management edit; it is not a standard rule. A price-level “fair” touch is not the same as a fixed-dollar prop target.</td>
+      </tr>
+      <tr>
+        <td><strong>Day 2 — post-open long reversal</strong><br>01:31:02–01:33:03</td>
+        <td>After a displacement long, the speaker says the three BluSky buffer accounts were done at about $1,000 each. He then takes a six-contract short in a separate funded account using a limit 50 points from fair price to pursue about $6,000; he calls it very aggressive.</td>
+        <td><span class="tag stated">STATED</span> The account-specific target is explicitly prioritized. <span class="tag inferred">INFERRED</span> The 50-point resting limit before a qualifying close is a deviation from the stated displacement/BOS confirmation. Six contracts and roughly ±$6,000 account exposure are not authorized by any universal sizing rule in the video. The clip later reports a good session, but individual fill/stop outcomes are not fully reconcilable.</td>
+      </tr>
+      <tr>
+        <td><strong>Day 2 — final status</strong><br>01:35:04–01:37:05</td>
+        <td>Speaker says he was done before a 10:00 a.m. ET speech; summarizes four completed accounts, “up 9K,” while also describing three smaller wins and one larger account objective. The exact ledger is not shown.</td>
+        <td><span class="tag stated">STATED</span> He avoids trading after the upcoming speech and may stop once accounts reach their targets. This is a sensible event/account-specific restriction, but is not part of the board’s general max-trades/daily-loss rules, which remain <em>not specified</em>.</td>
+      </tr>
+      <tr>
+        <td><strong>Wednesday / Thursday chart recap</strong><br>01:37:05–01:40:06</td>
+        <td>Wednesday: opening continuation long entered before the one-minute candle completed; speaker reports subsequent pre-news-price reversions. Thursday: he reports the opening continuation lost, several reversions lost, then a string of five winning setups; he says he continued after three or four losses because accounts were not at target or failed.</td>
+        <td><span class="tag stated">STATED</span> These are retrospective chart examples, not independently confirmed fills. The early open entry again differs from candle-close confirmation. Continuing after three/four losing reversion attempts conflicts with the stated three-consecutive-reversion-loss stop (<span class="stamp">00:40:12; 01:39:06</span>). He explicitly says loss-recovery/“need to win that back plus more” was part of the behavior; that is not a board rule and is a risk-of-ruin concern.</td>
+      </tr>
+    </tbody>
+  </table></div>
+  <h3>Deviation register</h3>
+  <ol>
+    <li><strong>Entry timing:</strong> board rules describe one-minute candle-close confirmation; the live open entries are sometimes based on the first second or are mid-candle. Explicit at 01:25:55–01:28:01 and retrospective 01:37:05–01:38:05.</li>
+    <li><strong>Premature reversal entries:</strong> the first Day 1 reversal uses wick rejection / failed continuation and is called early; a later Day 2 limit is placed at a fixed distance before the candle confirms. These are not the two defined trigger patterns (01:17:50–01:18:51; 01:33:03–01:34:03).</li>
+    <li><strong>Target edits:</strong> fixed dollar/account objectives replace the fair-price target; targets are raised after losses and sometimes capped at a fraction of the remaining distance to fair. (01:18:51–01:20:52; 01:29:02–01:31:02.)</li>
+    <li><strong>Stop / management edits:</strong> break-even is used selectively; some trades are held through a fair-price wick because the account objective is not met. No universal BE/partial/trail rule exists in the board model (01:30:02–01:32:02).</li>
+    <li><strong>Loss cutoff:</strong> a retrospective session continues after the speaker says there were three or four losses, contrary to the stated three-consecutive-reversion-loss stop (01:39:06; compare 00:40:12).</li>
+    <li><strong>Exposure:</strong> trades are layered across firms/accounts and can use a six-contract position. The account-specific total correlated exposure/risk cap is not provided (00:37:10–00:40:12; 01:33:03–01:36:05).</li>
+    <li><strong>Session cutoff:</strong> the plan says 90 minutes, but he may keep trading past 11 a.m. if most accounts are unfinished (01:39:06); this makes “90 minutes” a normal window, not an absolute cutoff.</li>
+  </ol>
+  <p class="small">The video also shows prior chart days; it does not demonstrate every possible setup or give a complete order-by-order execution export. “Every deviation” above means every explicit departure or rule inconsistency identifiable in the spoken live and retrospective sequences; unobservable fills are marked uncertain rather than invented.</p>
+</section>
+
+<section id="firms">
+  <h2>Prop-firm fit (rules checked 25 Dec 2026)</h2>
+  <p>Rules are product- and purchase-date-specific. The table compares Apex and BluSky accounts shown in the demo with Topstep as a third futures-program benchmark. FXIFY appears in the demo too; its visible account type is not identifiable. A vendor’s “funded” simulation is not automatically live-market capital.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Firm / phase</th><th>Drawdown, daily loss, contracts</th><th>News / consistency / payout</th><th>Cost, reset, sim/live, strategy fit</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Apex Trader Funding — EOD Evaluation / EOD PA, 50K</strong></td>
+        <td><span class="tag researched">RESEARCHED</span> Evaluation: $3,000 target; $2,000 end-of-day trailing threshold; $1,000 daily loss limit. EOD threshold is calculated at end of day and enforced next session; DLL pauses trading after it triggers. Published 50K evaluation contract limit is 6 standard / 60 micro contracts; verify dashboard sizing/scaling for your exact plan. The evaluation is a 30-calendar-day assessment. Reset eligibility/price for this current EOD plan was not confirmed in the reviewed public page; do not assume it matches a legacy product. <a href="https://apextraderfunding.com/help-center/eod-trailing-drawdown-accounts/eod-evaluations/">Official EOD Evaluation rules</a>.</td>
+        <td><span class="tag researched">RESEARCHED</span> EOD PA: five days at $250 net for 50K; 50% consistency; $500 minimum payout; six-payout maximum; safety-net balance is $52,100; 100% of approved payout. Current EOD PA is labeled simulated funded, not necessarily live. <a href="https://apextraderfunding.com/help-center/eod-trailing-drawdown-accounts/eod-payouts/">EOD payout rules</a>, <a href="https://apextraderfunding.com/help-center/eod-trailing-drawdown-accounts/eod-performance-accounts-pa/">EOD PA rules</a>. The current general rule pages reviewed did not establish a definitive Tier-1 news window; confirm the exact EOD plan before news trading.</td>
+        <td>Evaluation price is checkout/promotion-dependent. Third-party public captures in late 2026 list $590 standard list price and $129 one-time PA activation, with temporary promo prices; do not rely on a coupon or old fee quote. Apex says activation is one-time and due within 7 days. <a href="https://apextraderfunding.com/help-center/billing/pa-activation-process-deadline-explained/">Activation timing</a>, <a href="https://bestprops.com/programs/apex-trader-funding/standard-eod/50k/">late-2026 price capture (third party)</a>. EOD model fits only if its account target and DLL override the video’s 25/38-point schedule. On 1 NQ, two 25-point losses consume the $1,000 DLL.</td>
+      </tr>
+      <tr>
+        <td><strong>Topstep — Trading Combine / Express Funded Account, 50K</strong></td>
+        <td><span class="tag researched">RESEARCHED</span> $2,000 Maximum Loss Limit, trailing; 50K combine target $3,000. Optional $1,000 Daily Loss Limit in Combine/XFA; DLL is automatic in LFA. Common 50K limit is 5 minis / 50 micros, subject to current scaling and volatility controls. <a href="https://help.topstep.com/en/articles/8284204-what-is-the-maximum-loss-limit">MLL</a>, <a href="https://help.topstep.com/en/articles/10490293-daily-loss-limit-in-the-trading-combine-and-express-funded-account">DLL</a>.</td>
+        <td><span class="tag researched">RESEARCHED</span> Tier 1 news includes CPI, FOMC, NFP, PPI. No new NQ/minis during 5 minutes before through 5 minutes after release in SIM; 50K MNQ opening trades capped at 3 during that window. Existing positions opened before the window may be held/managed. This blocks the video’s NQ entry at the release; micros are still size-limited. XFA is simulated. Standard XFA payout: five $150+ winning days; 90/10 split; payout caps/eligibility vary by payout path. <a href="https://help.topstep.com/en/articles/13613539-risk-adjustments-high-risk-high-volatility">Tier 1 news limits</a>, <a href="https://help.topstep.com/en/articles/8284215-express-funded-account-parameters">XFA</a>, <a href="https://help.topstep.com/en/articles/8284233-topstep-payout-policy">payout policy</a>.</td>
+        <td><span class="tag researched">RESEARCHED</span> $49/month Standard plus $149 activation per XFA; or $95/month No Activation Fee; 50K reset $49/$95 respectively. Level 1 data included; Level 2 is $44/month. <a href="https://help.topstep.com/en/articles/14289835-topstep-pricing-and-payment-questions">Official pricing</a>. Strategy is incompatible with opening NQ in the Tier 1 window in SIM and may conflict with payout/consistency requirements. Sim-to-live transition changes program/rules; do not assume XFA is live brokerage.</td>
+      </tr>
+      <tr>
+        <td><strong>BluSky — Propel 50K</strong></td>
+        <td><span class="tag researched">RESEARCHED</span> Evaluation target $3,000; $2,000 EOD trailing drawdown; no daily loss limit; 5 minis / 50 micros; 55% best-day consistency. Buffer Zone has separate target/rules and a 34% consistency condition. <a href="https://help.blusky.pro/en/articles/16300862-propel-plans-phases-rules-and-costs">Official Propel rules</a>.</td>
+        <td><span class="tag researched">RESEARCHED</span> Sim Funded remains simulated; payout requests are possible. For Propel purchases on/after 18 Dec 2026 11:00 a.m. ET, rolling-7-day caps start at $1,200 and rise to $5,000 through six levels; $250 minimum. Stop at +$5,000/day or +$10,000/week in Sim Funded; &gt;$10,000 cumulative triggers live-brokerage review. The cited pages do not specify a profit-split percentage or definitive news blackout; verify the active agreement and Trading Rules before trading releases. <a href="https://help.blusky.pro/en/articles/17297032-sim-funded-accounts-rules">Sim Funded rules</a>.</td>
+        <td>Evaluation subscription renews every 30 days at the purchase/discounted price; no launch fee on Propel; billing stops on pass. 50K evaluation reset $89; Buffer Zone resets cost separately (first three $250 each per current plan page). Exact subscription amount is shown at checkout, not fixed in the rules article. Sim Funded is not a live brokerage; transition/buyout rules apply. The demo calls its BluSky accounts “buffer” and targets about $1,000 each—verify exact phase and rules; a 55% evaluation or 34% buffer consistency condition can conflict with outsized one-day wins.</td>
+      </tr>
+    </tbody>
+  </table></div>
+  <div class="note"><strong>FXIFY:</strong> It appears in the second demo day, but the exact product, account size, payout path and purchased plan are not identified. FXIFY operates separate futures and non-futures programs; their rules are not interchangeable. Its official overview describes Futures as simulated capital (up to $450,000), payouts every 14 days and performance split up to 100%; those are headline terms, not the rules of the unidentified demo account. Plan-specific drawdown, daily loss, news restriction, contract limits, fee/reset and payout gates remain unverified. The video’s “two funded accounts / $6,000 target” is not enough to assert them. <a href="https://fxify.com/">FXIFY official programs</a> · <a href="https://fxifyfutures.com/">FXIFY Futures</a>.</div>
+  <h3>Where this method breaks common account constraints</h3>
+  <ul>
+    <li><span class="tag inferred">INFERRED</span> One NQ contract × 25-point stop = $500 gross risk. Two full-stop losses are about $1,000 before costs, already equal to Apex EOD 50K’s daily loss limit. More accounts do not make correlated exposure disappear.</li>
+    <li><span class="tag researched">RESEARCHED</span> Topstep blocks opening NQ positions inside the Tier 1 ±5-minute window in SIM. A news-reversion or news-continuation signal arriving then is unavailable on NQ; 50K MNQ cap is three contracts. No strategy should route around this rule by copying trades across accounts.</li>
+    <li><span class="tag inferred">INFERRED</span> Large single-day wins may fail Apex 50% / BluSky 55% or 34% consistency tests, even when the evaluation target is reached. Vendor-specific payout rules often matter more than the evaluation target.</li>
+    <li><span class="tag researched">RESEARCHED</span> Apex EOD PA and Topstep XFA are described as simulated. BluSky Sim Funded is also simulated; its rules describe a separate live brokerage transition. “Funded” and “payout eligible” do not prove the orders were live-market orders.</li>
+  </ul>
+</section>
+
+<section id="expectancy">
+  <h2>Expectancy, trading costs and illustrative pass/payout odds</h2>
+  <h3>Trade-level net expectancy</h3>
+  <p><span class="tag researched">RESEARCHED</span> CME NQ is $20/point; a 25-point stop is $500 gross risk. Use a simplified 1.5R winner ($750) and 1R loser ($500), matching the board’s approximate 1:1.5 example. Exact 38 points would be $760 per NQ, not $750.</p>
+  <p><span class="tag researched">RESEARCHED</span> NinjaTrader’s published commission is $0.99 per side for standard contracts and $0.39 per side for micros; exchange, NFA and clearing fees are additional. The published example all-in NQ round-turn estimate used here is $5.76 from a third-party fee breakdown; MNQ estimate $1.90 round turn is also a third-party estimate. Both can vary by broker, plan and date. Add a transparent stress assumption of one tick slippage on entry plus one tick on exit: $10 round trip for NQ; $1 for MNQ. A news trade can be much worse.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Win rate (assumed)</th><th>Gross EV/trade</th><th>NQ EV after $5.76 fees + $10 slippage</th><th>MNQ EV after $1.90 fees + $1 slippage</th></tr></thead>
+    <tbody>
+      <tr><td>20%</td><td>−$250</td><td>−$265.76</td><td>−$252.90</td></tr>
+      <tr><td>30%</td><td>−$125</td><td>−$140.76</td><td>−$127.90</td></tr>
+      <tr><td>40%</td><td>$0</td><td>−$15.76</td><td>−$2.90</td></tr>
+      <tr><td>50%</td><td>$125</td><td>$109.24</td><td>$122.10</td></tr>
+      <tr><td>60%</td><td>$250</td><td>$234.24</td><td>$247.10</td></tr>
+    </tbody>
+  </table></div>
+  <p><strong>Formula:</strong> <code>EV = p × $750 − (1 − p) × $500 − round-trip costs</code>. Under these illustrative costs, break-even is about 41.3% for NQ and 40.2% for MNQ. Fees, slippage, missed fills, news gaps, prop-firm commissions and account fees can raise the true break-even. This is not an observed win rate.</p>
+  <p><a href="https://ninjatrader.com/futures/blogs/how-much-does-ninjatrader-cost/">NinjaTrader commission/fee schedule</a> · <a href="https://futuresprep.net/brokers/ninjatrader/">NQ/MNQ all-in comparison (third party)</a>.</p>
+  <h3>Evaluation pass sensitivity (toy model only)</h3>
+  <p>For scale only, model a 50K evaluation with a $3,000 target and $2,000 loss boundary. Each independent trade wins +$750 or loses −$500. A dynamic-programming first-passage calculation estimates the chance of hitting +$3,000 before −$2,000. It omits fees, daily loss limits, trailing/EOD timing, contract caps, payout rules, market regime, and any dependence between trades. It is <strong>not</strong> a firm pass-rate forecast.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Assumed win rate</th><th>Toy pass before loss boundary</th><th>Chance of ≥5 winning days in 10 (payout-day proxy)</th><th>Two-stage proxy*</th><th>Net NQ EV / trade</th></tr></thead>
+    <tbody>
+      <tr><td>20%</td><td>0.8%</td><td>3.3%</td><td>0.03%</td><td>−$265.76</td></tr>
+      <tr><td>30%</td><td>8.6%</td><td>15.0%</td><td>1.3%</td><td>−$140.76</td></tr>
+      <tr><td>40%</td><td>39.7%</td><td>36.7%</td><td>14.6%</td><td>−$15.76</td></tr>
+      <tr><td>50%</td><td>77.1%</td><td>62.3%</td><td>48.0%</td><td>$109.24</td></tr>
+      <tr><td>60%</td><td>93.8%</td><td>83.4%</td><td>78.2%</td><td>$234.24</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small">*Two-stage proxy = toy evaluation pass probability × probability of at least five positive days in a separate 10-session period, assuming the same independent win probability. It is an intentionally rough upper-bound illustration, <strong>not</strong> an actual chance of payout: five positive days may not be five qualifying $250 days; consistency, safety net, daily drawdown, payout caps, fees, and post-pass risk are omitted. No demo trade is used to infer win rate.</p>
+  <h3>What the demo cannot prove</h3>
+  <ul>
+    <li>One or two selected live-looking sessions do not establish edge, realistic fills, or a representative distribution of losing streaks.</li>
+    <li>The speaker claims a high payout total, but the video does not provide an audited trade log, complete account ledger, withdrawal statements, independent fills, survivorship accounting, or all costs.</li>
+    <li>A simulated prop account can have different order handling, slippage and fill quality from a live brokerage account. Model execution costs on the exact platform/account before estimating payout odds.</li>
+  </ul>
+</section>
+
+<section id="checklists">
+  <h2>One-page paper-trading checklists</h2>
+  <div class="two-col">
+    <div class="card">
+      <h3>Checklist A — Open continuation</h3>
+      <ol>
+        <li><span class="tag inferred">INFERRED</span> Record product, date, contract, account phase, session and time zone so account outcomes can be separated. <span class="stamp">01:17:50–01:23:53</span></li>
+        <li><span class="tag stated">STATED</span> Before the open, write the prior 6–12-hour bias and how it was derived. If it cannot be applied consistently, mark “no trade / bias undefined.” <span class="stamp">00:04:01–00:06:02</span></li>
+        <li><span class="tag stated">STATED</span> Mark the exact session-open price and first one-minute candle; do not use its first seconds as a completed candle. <span class="stamp">00:03:00–00:05:01; contrast 01:25:55–01:28:01</span></li>
+        <li><span class="tag stated">STATED</span> At candle close, confirm direction aligns with the bias and breaks pre-marked prior structure. If either condition is absent, skip. <span class="stamp">00:04:01–00:05:01; 00:18:04</span></li>
+        <li><span class="tag stated">STATED</span> Set stop 25 points and target about 38; if opening candle &gt;25 points, double distances and halve size. Write down dollar risk and account limit. <span class="stamp">00:04:01–00:05:01</span></li>
+        <li><span class="tag inferred">INFERRED</span> Confirm the order is permitted by account rules/news windows; include commissions, slippage and total correlated exposure. <span class="stamp">00:08:02–00:09:02; 00:37:10–00:40:12</span></li>
+        <li><span class="tag inferred">INFERRED</span> Enter only after confirmation. Record order type, entry, stop, target, size, costs and chart evidence; the video does not specify a standard order type. <span class="stamp">00:04:01–00:05:01; 00:55:41–00:56:42</span></li>
+        <li><span class="tag inferred">INFERRED</span> Exit by the prewritten stop/target; do not average down, edit targets, or re-enter for loss recovery in this baseline. These are test controls, not stated video rules. <span class="stamp">01:30:02–01:40:06</span></li>
+        <li><span class="tag stated">STATED</span> Log outcome in R and dollars; stay within the stated session window. Daily loss limit is <em>not specified</em> by the video—choose one as a separate paper-test risk control. <span class="stamp">00:11:48–00:12:34; 00:40:12–00:40:54</span></li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>Checklist B — Fair-price reversion</h3>
+      <ol>
+        <li><span class="tag stated">STATED</span> Write down the fair-price anchor before entry: session open, pre-release level, or post-shock consolidation. <span class="stamp">00:04:01–00:05:01; 00:13:00–00:15:01</span></li>
+        <li><span class="tag inferred">INFERRED</span> Classify the event (session open, scheduled release or unexpected shock) and record event time and actual/forecast source. <span class="stamp">00:11:48–00:15:01</span></li>
+        <li><span class="tag stated">STATED</span> On one-minute candles, wait for either (a) larger body than prior candle plus close beyond its wick toward fair price, or (b) close through a premarked swing wick. <span class="stamp">00:05:01–00:07:02</span></li>
+        <li><span class="tag inferred">INFERRED</span> Before entry, record entry price, stop, fixed dollar risk, target price/dollars, contract count and account limits; these fields are not all fixed by the video. <span class="stamp">00:07:02–00:09:02; 00:56:42–01:00:43</span></li>
+        <li><span class="tag stated">STATED</span> Use a static stop selected before entry. The video does not supply a universal selection rule; if none is preregistered, mark the trade exploratory, not a faithful rule test. <span class="stamp">00:56:42–01:00:43</span></li>
+        <li><span class="tag inferred">INFERRED</span> Target the preregistered fair-price level. No break-even, partial, target adjustment or layering unless that variant was written before the session; these are test controls, not stated universal rules. <span class="stamp">00:07:02–00:09:02; 01:30:02–01:33:03</span></li>
+        <li><span class="tag stated">STATED</span> Stop reversion attempts after three consecutive losing attempts in the session; define whether attempts aggregate across accounts. <span class="stamp">00:01:00–00:02:00; 00:40:12</span></li>
+        <li><span class="tag inferred">INFERRED</span> Stop at the session or firm risk limit, whichever comes first; follow the plan’s event windows and payout conditions. <span class="stamp">00:11:48–00:12:34; firm sources in §Prop firms</span></li>
+        <li><span class="tag inferred">INFERRED</span> Save chart, order ticket, event data and net result after fees/slippage; log skipped and invalid signals to avoid selection bias. <span class="stamp">01:17:50–01:23:53; 01:37:05–01:40:06</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section id="questions">
+  <h2>Open questions before this is truly mechanical</h2>
+  <ul>
+    <li>How exactly is the “previous 6–12 hours” inverted into a directional bias? What lookback, trend filter, and reset conditions?</li>
+    <li>Does “opening candle” mean the first one-minute candle, the first second/tick, or the first completed candle? The live demo sometimes uses the first seconds.</li>
+    <li>How are candle wicks compared in a BOS: which bars count, how is a tie handled, and must the close clear the swing by a tick?</li>
+    <li>What is the reversion stop algorithm and account-level maximum risk? The 25/37.5/50/75 point examples do not say which setup/account gets which stop.</li>
+    <li>How is a fair price selected when there are multiple consolidations? What qualifies as a “consolidation,” and how long does it remain valid?</li>
+    <li>Which scheduled releases qualify, how far before/after release can entry occur, and what actual-versus-consensus threshold counts as “priced in”?</li>
+    <li>How do the three-loss rule, daily loss limit and account stop apply across multiple accounts, copied trades, and concurrent correlated exposure?</li>
+    <li>Are there fees/commissions on every account type shown? Which vendor plan, start date, payout path and funding status correspond to each live-demo account?</li>
+    <li>What is the audited, complete sample of trades and payouts behind the performance claims, including failed evaluations, resets, commissions, slippage, rejected orders and taxes?</li>
+  </ul>
+  <h2>Backtest and paper-trading plan</h2>
+  <ol>
+    <li><strong>Freeze the rules.</strong> Convert each strategy into a versioned specification. Resolve the questions above or mark variants separately; do not tune them after observing test results.</li>
+    <li><strong>Build timestamped data.</strong> Use NQ/MNQ one-minute (preferably tick/replay for fills) data with exchange/session time zones, contract rolls, holidays, and a sourced event calendar. Store actual, consensus snapshot time, prior, revisions and release time.</li>
+    <li><strong>Separate test buckets.</strong> Open continuation; session-open reversion; scheduled-news reversion; unexpected-news continuation/reversion. Do not pool unlike setups. Include all signals, skipped trades and no-trade periods.</li>
+    <li><strong>Model execution conservatively.</strong> Use bid/ask or tick replay; include commissions, exchange/clearing fees, slippage, missed/partial fills, market gaps, and realistic stop execution. Report base and stressed slippage; news stress must be separate.</li>
+    <li><strong>Use chronological validation.</strong> Develop on an earlier sample, lock rules, then test on unseen dates and a later walk-forward period. Report per-year and per-regime results. Avoid selecting events or anchors with knowledge of later price.</li>
+    <li><strong>Measure the right outcomes.</strong> Net expectancy in R and dollars; win rate; average win/loss; maximum drawdown; loss streaks; MAE/MFE; exposure; time-to-target; skipped setups; fee/slippage share; and confidence intervals/bootstraps.</li>
+    <li><strong>Replay the exact firm rules.</strong> Simulate EOD/trailing drawdown, daily loss limits, contracts, consistency, payout days/safety net, payout caps, resets and subscriptions for each selected plan vintage. Count cost to first approved payout, not just evaluation passes.</li>
+    <li><strong>Paper-trade prospectively.</strong> First capture at least 50–100 valid signals per strategy variant without rule changes; publish all trades and skip reasons. This is a process check, not proof of profitability. Continue until the sample is large enough for stable uncertainty bounds.</li>
+    <li><strong>Decision gate.</strong> If a strategy only works before costs, only in-sample, or only after discretionary target/anchor edits, do not promote it. No passing/payout odds should be quoted until the exact system has independent evidence.</li>
+  </ol>
+</section>
+
+<footer id="sources">
+  <h2>Source register</h2>
+  <p><strong>Video source:</strong> transcript <code>KHEQ5g55dQ4.json</code> and indexed images in <code>KHEQ5g55dQ4_frames/</code>, stored alongside this HTML. Times are elapsed video time in HH:MM:SS. Key board frames are embedded/linked above; the live screenshots reviewed include 00:56:44, 01:04:44, 01:17:20, 01:18:24, 01:19:46, 01:20:56, 01:22:58 and 01:23:42.</p>
+  <h3>Official calendars, futures and costs</h3>
+  <ul>
+    <li><a href="https://www.bls.gov/schedule/home.htm">Bureau of Labor Statistics release calendar</a> — BLS dates/times and calendar subscription.</li>
+    <li><a href="https://www.bea.gov/news/schedule/next-year">Bureau of Economic Analysis release schedule</a> — GDP and Personal Income/Outlays/PCE releases.</li>
+    <li><a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm">Federal Reserve FOMC meeting calendars</a>.</li>
+    <li><a href="https://www.cmegroup.com/markets/equities/nasdaq/e-mini-nasdaq-100.contractSpecs.html">CME E-mini Nasdaq-100 contract specs</a> and <a href="https://www.cmegroup.com/markets/equities/nasdaq/micro-e-mini-nasdaq-100/specs">CME Micro E-mini Nasdaq-100 specs</a>.</li>
+    <li><a href="https://ninjatrader.com/futures/blogs/how-much-does-ninjatrader-cost/">NinjaTrader commissions and fees</a>; third-party all-in NQ/MNQ estimates linked in the cost section.</li>
+  </ul>
+  <h3>Prop-firm primary rules</h3>
+  <ul>
+    <li><a href="https://apextraderfunding.com/help-center/eod-trailing-drawdown-accounts/eod-evaluations/">Apex EOD Evaluation</a>, <a href="https://apextraderfunding.com/help-center/eod-trailing-drawdown-accounts/eod-performance-accounts-pa/">Apex EOD Performance Account</a>, <a href="https://apextraderfunding.com/help-center/eod-trailing-drawdown-accounts/eod-payouts/">Apex EOD payouts</a>.</li>
+    <li><a href="https://help.topstep.com/en/articles/8284204-what-is-the-maximum-loss-limit">Topstep Maximum Loss Limit</a>, <a href="https://help.topstep.com/en/articles/10490293-daily-loss-limit-in-the-trading-combine-and-express-funded-account">Topstep Daily Loss Limit</a>, <a href="https://help.topstep.com/en/articles/13613539-risk-adjustments-high-risk-high-volatility">Topstep Tier 1 news restrictions</a>, <a href="https://help.topstep.com/en/articles/8284215-express-funded-account-parameters">Topstep XFA</a>, <a href="https://help.topstep.com/en/articles/8284233-topstep-payout-policy">Topstep payouts</a>, <a href="https://help.topstep.com/en/articles/14289835-topstep-pricing-and-payment-questions">Topstep pricing</a>.</li>
+    <li><a href="https://help.blusky.pro/en/articles/16300862-propel-plans-phases-rules-and-costs">BluSky Propel rules/cost mechanics</a>, <a href="https://help.blusky.pro/en/articles/17297032-sim-funded-accounts-rules">BluSky Sim Funded rules</a>.</li>
+    <li><a href="https://fxify.com/">FXIFY</a> and <a href="https://fxifyfutures.com/">FXIFY Futures</a> — exact demo program not identifiable from the video.</li>
+  </ul>
+  <p class="small">Research is informational and reflects public rule pages retrieved 25 Dec 2026. Firm rules, fees, promotions and payout conditions can change without notice. Read the exact account agreement and dashboard before purchase or trading.</p>
+</footer>
+</body>
+</html>

@@ -235,7 +235,7 @@ pub fn pal_trades(panel: &Panel, cfg: &Config) -> Result<Vec<Trade>, String> {
         .ok_or_else(|| format!("pal_chart {:?} not a PAL chart id", v.chart))?;
     let trigger = ChartId::parse(&v.trigger)
         .ok_or_else(|| format!("pal_trigger {:?} not a PAL chart id", v.trigger))?;
-    if !crate::pal::rulebook::valid_triggers(chart).contains(&trigger) {
+    if !crate::pal::rulebook::valid_triggers_grid(chart).contains(&trigger) {
         return Err(format!(
             "pal: trigger {} is not valid for chart {}",
             v.trigger, v.chart

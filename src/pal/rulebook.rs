@@ -260,6 +260,23 @@ pub fn valid_triggers(setup_chart: ChartId) -> Vec<ChartId> {
         .collect()
 }
 
+/// Trigger rule for the timeframe grid: same chart or 1-2 rungs lower on
+/// the full ladder (10m/30m included); 1d triggers on 1h. Also accepts
+/// every legacy-valid pair so existing variants keep running.
+pub fn valid_triggers_grid(setup_chart: ChartId) -> Vec<ChartId> {
+    let mut out = valid_triggers(setup_chart);
+    if setup_chart != ChartId::D1 {
+        for s in [0usize, 1, 2] {
+            if let Some(c) = setup_chart.ladder_lower(s) {
+                if !out.contains(&c) {
+                    out.push(c);
+                }
+            }
+        }
+    }
+    out
+}
+
 /// Emit rulebook_spec.json + rulebook.md.
 pub fn write_rulebook(dir: &Path) -> Result<(), String> {
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
