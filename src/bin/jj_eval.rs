@@ -197,7 +197,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "passed_5",
         "passed_10",
         "median_sessions_to_pass",
-        "purchase_and_activation_per_pass",
+        "expected_acquisition_cost_usd",
     ])?;
     for (name, p) in std::iter::once(("baseline", &c.baseline))
         .chain(c.variants.iter().map(|(n, p)| (n.as_str(), p)))
@@ -246,7 +246,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 {
                     continue;
                 }
-                let (result, count) = replay_windows(&c, f, w, p.stop_ticks as f64 * 5. + 9.);
+                let (result, count) = replay_windows(&c, f, w);
                 if result == Outcome::Pass {
                     durations.push(count);
                 }
@@ -264,8 +264,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let wins = durations.len();
             let median =
                 (wins > 0).then(|| (durations[(wins - 1) / 2] + durations[wins / 2]) as f64 / 2.);
-            let cost =
-                (wins > 0).then(|| f.fee as f64 * n as f64 / wins as f64 + f.activation as f64);
+            let cost = f.expected_cost(n, wins, failed);
             table.serialize((
                 firm,
                 name,
@@ -369,13 +368,13 @@ mod tests {
         let c = cfg();
         let f = &c.firms["tradeday_quick"];
         let mut w = vec![day(1000.), day(800.), day(700.), day(500.), Day::default()];
-        assert_eq!(replay(&c, f, &w, 509.).0, Outcome::Unresolved);
+        assert_eq!(replay(&c, f, &w).0, Outcome::Unresolved);
         w.push(day(100.));
-        assert_eq!(replay(&c, f, &w, 509.).0, Outcome::Unresolved);
+        assert_eq!(replay(&c, f, &w).0, Outcome::Unresolved);
         w.push(day(250.));
-        assert_eq!(replay(&c, f, &w, 509.), (Outcome::Pass, 7));
+        assert_eq!(replay(&c, f, &w), (Outcome::Pass, 7));
         assert_eq!(
-            replay(&c, &c.firms["alpha_zero"], &[day(3000.)], 509.),
+            replay(&c, &c.firms["alpha_zero"], &[day(3000.)]),
             (Outcome::Pass, 1)
         );
     }
@@ -385,17 +384,17 @@ mod tests {
         let mut w = [day(-500.); 4];
         w[0].peak = 500.;
         assert_eq!(
-            replay(&c, &c.firms["tradeday_quick"], &w, 509.),
+            replay(&c, &c.firms["tradeday_quick"], &w),
             (Outcome::Unresolved, 4)
         );
         w[2] = day(-700.);
         w[0].peak = 400.;
         assert_eq!(
-            replay(&c, &c.firms["tradeday_quick"], &w, 509.),
+            replay(&c, &c.firms["tradeday_quick"], &w),
             (Outcome::Breach, 3)
         );
         assert_eq!(
-            replay(&c, &c.firms["tpt_classic"], &w, 509.).0,
+            replay(&c, &c.firms["tpt_classic"], &w).0,
             Outcome::Unresolved
         );
     }
@@ -404,9 +403,20 @@ mod tests {
         let c = cfg();
         let mut d = day(100.);
         d.low = -2000.;
+        assert_eq!(replay(&c, &c.firms["tpt_classic"], &[d]).0, Outcome::Breach);
+    }
+
+    #[test]
+    fn positive_cushion_allows_recovery_or_breach() {
+        let c = cfg();
+        let f = &c.firms["alpha_zero"];
         assert_eq!(
-            replay(&c, &c.firms["tpt_classic"], &[d], 509.).0,
-            Outcome::Breach
+            replay(&c, f, &[day(-1999.), day(5000.)]),
+            (Outcome::Pass, 2)
+        );
+        assert_eq!(
+            replay(&c, f, &[day(-1999.), day(-1.)]),
+            (Outcome::Breach, 2)
         );
     }
 
@@ -445,20 +455,17 @@ mod tests {
         let c = cfg();
         let f = &c.firms["alpha_zero"];
         let three = vec![day(1000.); 3];
+        assert_eq!(replay_windows(&c, f, &[three.clone()]), (Outcome::Pass, 1));
         assert_eq!(
-            replay_windows(&c, f, &[three.clone()], 459.),
-            (Outcome::Pass, 1)
-        );
-        assert_eq!(
-            replay_windows(&c, f, &[vec![day(800.); 4]], 459.).0,
+            replay_windows(&c, f, &[vec![day(800.); 4]]).0,
             Outcome::Unresolved
         );
         assert_eq!(
-            replay_windows(&c, &c.firms["tpt_classic"], &[three.clone(), three], 459.).0,
+            replay_windows(&c, &c.firms["tpt_classic"], &[three.clone(), three]).0,
             Outcome::Unresolved
         );
         assert_eq!(
-            replay_windows(&c, f, &[vec![day(3000.), day(-5000.)]], 459.),
+            replay_windows(&c, f, &[vec![day(3000.), day(-5000.)]]),
             (Outcome::Pass, 1)
         );
     }

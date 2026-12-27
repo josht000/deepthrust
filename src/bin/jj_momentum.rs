@@ -137,7 +137,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         dates.push(date);
     }
     assert_eq!(days.len(), 258);
-    let dir = Path::new("results/jj_momentum");
+    let dir = Path::new("results/jj_positive");
     fs::create_dir_all(dir)?;
     let mut trades = csv::Writer::from_path(dir.join("signals.csv"))?;
     trades.write_record([
@@ -163,7 +163,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "passes",
         "by5",
         "breaches",
-        "blocked",
+        "timeouts",
         "median",
         "cost_per_pass",
     ])?;
@@ -208,13 +208,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         for (firm, f) in &c.firms {
                             let mut wins = vec![];
                             let mut breaches = 0;
-                            let mut blocked = 0;
                             for w in part.windows(c.sessions) {
-                                let (o, n, locked) = replay_detail(&c, f, w, stop as f64 * 5. + 9.);
+                                let (o, n) = replay_windows(&c, f, w);
                                 match o {
                                     Outcome::Pass => wins.push(n),
                                     Outcome::Breach => breaches += 1,
-                                    Outcome::Unresolved => blocked += usize::from(locked),
+                                    Outcome::Unresolved => {}
                                 }
                             }
                             wins.sort_unstable();
@@ -222,9 +221,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             let starts = part.len() + 1 - c.sessions;
                             let med =
                                 (m > 0).then(|| (wins[m / 2] + wins[(m - 1) / 2]) as f64 / 2.);
-                            let cost = (m > 0).then(|| {
-                                f.fee as f64 * starts as f64 / m as f64 + f.activation as f64
-                            });
+                            let cost = f.expected_cost(starts, m, breaches);
                             out.serialize((
                                 &name,
                                 kind,
@@ -237,7 +234,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 m,
                                 wins.iter().filter(|&&v| v <= 5).count(),
                                 breaches,
-                                blocked,
+                                starts - m - breaches,
                                 med,
                                 cost,
                             ))?;
@@ -247,6 +244,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
     }
+    trades.flush()?;
+    out.flush()?;
     fs::write(dir.join("dates.txt"), dates.join("\n"))?;
     Ok(())
 }

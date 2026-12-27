@@ -12,7 +12,20 @@ pub struct Firm {
     pub best_pct: u32,
     pub intraday: bool,
     pub fee: u32,
+    #[serde(default)]
+    pub retry_usd: Option<u32>,
     pub activation: u32,
+}
+impl Firm {
+    pub fn expected_cost(&self, starts: usize, passes: usize, breaches: usize) -> Option<f64> {
+        (passes > 0).then(|| {
+            let retry = self.retry_usd.unwrap_or(self.fee) as f64;
+            let timeouts = starts - passes - breaches;
+            self.fee as f64
+                + self.activation as f64
+                + (breaches as f64 * retry + timeouts as f64 * self.fee as f64) / passes as f64
+        })
+    }
 }
 #[derive(Deserialize, Serialize)]
 pub struct Config {
@@ -65,16 +78,12 @@ pub enum Outcome {
     Unresolved,
 }
 #[cfg(test)]
-pub fn replay(c: &Config, f: &Firm, days: &[Day], risk: f64) -> (Outcome, usize) {
+pub fn replay(c: &Config, f: &Firm, days: &[Day]) -> (Outcome, usize) {
     let grouped: Vec<_> = days.iter().map(|d| vec![*d]).collect();
-    replay_windows(c, f, &grouped, risk)
+    replay_windows(c, f, &grouped)
 }
 
-pub fn replay_windows(c: &Config, f: &Firm, days: &[Vec<Day>], risk: f64) -> (Outcome, usize) {
-    let (outcome, n, _) = replay_detail(c, f, days, risk);
-    (outcome, n)
-}
-pub fn replay_detail(c: &Config, f: &Firm, days: &[Vec<Day>], risk: f64) -> (Outcome, usize, bool) {
+pub fn replay_windows(c: &Config, f: &Firm, days: &[Vec<Day>]) -> (Outcome, usize) {
     let mut balance = 0.;
     let mut floor = -c.drawdown;
     let mut best = 0_f64;
@@ -83,7 +92,7 @@ pub fn replay_detail(c: &Config, f: &Firm, days: &[Vec<Day>], risk: f64) -> (Out
         let opening = balance;
         let mut active = false;
         for d in blocks.iter().take(3) {
-            if !d.traded || balance - floor <= risk {
+            if !d.traded || balance - floor <= 0. {
                 continue;
             }
             if !active {
@@ -95,7 +104,7 @@ pub fn replay_detail(c: &Config, f: &Firm, days: &[Vec<Day>], risk: f64) -> (Out
                 floor = floor.max((balance + d.peak - c.drawdown).min(0.));
             }
             if balance + d.low <= floor {
-                return (Outcome::Breach, i + 1, false);
+                return (Outcome::Breach, i + 1);
             }
             balance += d.net;
             if f.intraday {
@@ -106,11 +115,11 @@ pub fn replay_detail(c: &Config, f: &Firm, days: &[Vec<Day>], risk: f64) -> (Out
                 && (f.best_pct == 100
                     || best.max(balance - opening) * 100. <= balance * f.best_pct as f64)
             {
-                return (Outcome::Pass, i + 1, false);
+                return (Outcome::Pass, i + 1);
             }
         }
         best = best.max(balance - opening);
         floor = floor.max((balance - c.drawdown).min(0.));
     }
-    (Outcome::Unresolved, days.len(), balance - floor <= risk)
+    (Outcome::Unresolved, days.len())
 }

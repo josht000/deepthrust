@@ -32,6 +32,17 @@ pub fn filtered_trade(
     policy: Policy,
     entry_target: bool,
     radius: usize,
+    qualify: impl FnMut(usize, usize, f64) -> bool,
+) -> Option<Trade> {
+    qualified_trade(bars, policy, entry_target, radius, None, qualify)
+}
+
+pub fn qualified_trade(
+    bars: &[Bar],
+    policy: Policy,
+    entry_target: bool,
+    radius: usize,
+    target_levels: Option<(&[f64], f64)>,
     mut qualify: impl FnMut(usize, usize, f64) -> bool,
 ) -> Option<Trade> {
     let mut start = 0;
@@ -94,7 +105,18 @@ pub fn filtered_trade(
             continue;
         }
         let fill = bars[i + 1].open + d * 0.25;
-        let reward = policy.reward_ticks as f64 * 0.25;
+        let reward = if let Some((levels, min_r)) = target_levels {
+            let reward = ((levels[i] * 4.).round() / 4. - fill) * d;
+            if !reward.is_finite()
+                || reward <= 0.
+                || reward < min_r * policy.stop_ticks as f64 * 0.25
+            {
+                continue;
+            }
+            reward
+        } else {
+            policy.reward_ticks as f64 * 0.25
+        };
         if (anchor - fill) * d < reward {
             continue;
         }

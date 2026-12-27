@@ -3,9 +3,9 @@ sessions: 10
 target: 3000
 drawdown: 2000
 firms:
-  tpt_classic: {days: 3, best_pct: 50, intraday: false, fee: 170, activation: 130}
-  tradeday_quick: {days: 5, best_pct: 30, intraday: true, fee: 124, activation: 0}
-  alpha_zero: {days: 1, best_pct: 100, intraday: false, fee: 169, activation: 0}
+  tpt_classic: {days: 3, best_pct: 50, intraday: false, fee: 170, retry_usd: 99, activation: 130}
+  tradeday_quick: {days: 5, best_pct: 30, intraday: true, fee: 124, retry_usd: 124, activation: 0}
+  alpha_zero: {days: 1, best_pct: 100, intraday: false, fee: 169, retry_usd: 149, activation: 0}
 baseline: {entry: bos, stop_ticks: 100, reward_ticks: 75}
 variants:
   bos_80_50: {entry: bos, stop_ticks: 80, reward_ticks: 50}
