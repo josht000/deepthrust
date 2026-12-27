@@ -1,4 +1,4 @@
-# JJ Simon NQ studies | Draft v0.1
+# JJ Simon NQ studies | Draft v0.2
 
 [Source playbook](futures_fair_price_reversal_and_continuation_jj_simon.html) · [Video](https://www.youtube.com/watch?v=KHEQ5g55dQ4)
 
@@ -19,17 +19,17 @@ Plan two independent paper studies. The first asks whether a confirmed opening b
 
 ## 2. Fair-price reversion
 
-**Source (04:01–07:02 and 40:12–41:54).** Trade toward the session open on displacement or a confirmed swing break. Stop after three consecutive losing reversions. The speaker lists several stop sizes and changes targets in the demo.
+**Transcript check** (KHEQ5g55dQ4.json, 05:01–07:02, 53:40–56:42 and 1:08:46–1:09:47). JJ distinguishes the initial move away from fair price from a displacement candle back toward it. He accepts either displacement or break of structure (BOS) as an entry. His chart explanation describes a wick lower than its two neighbors, one before and one after. This corrects the playbook's two per side. Mirror for highs. He gives no universal minimum excursion.
 
-**Proposed baseline** for `jj_nq_fair_price_reversion`
+**Requested BOS-only baseline** for `jj_nq_fair_price_reversion`
 
-1. Freeze the 09:30 open as A. Start looking for confirmation on the 09:31 bar. Require the previous and signal closes both below A for longs or both above A for shorts. Skip signals that have already reached A by the close. Use no additional bias gate initially. Test inverted bias separately because the playbook also discusses it for reversions.
-2. **Displacement.** Require a strictly larger absolute body than the preceding bar. Long needs a bullish close above the previous high. Short needs a bearish close below the previous low.
-3. **Structure.** Use session bars only. Confirm a swing high when its high exceeds all four highs two bars either side. Reverse for lows. Only after the second right bar closes may a later close cross above the latest confirmed high for long or below the latest confirmed low for short. Reject tied pivots. Consume each level on its first closing break.
-4. Either trigger qualifies. Record both flags, issue one order and allow one position. Cancel if the next open is at or through A or modeled entry slippage removes the remaining reward. Use two NQ, a fixed 25-point stop and target A. Compare displacement alone, structure alone, and stops of 37.5, 50 and 75 points. Compare stop variants in R and disclose dollar exposure.
+1. **Require an excursion first.** Freeze the 09:30 open as A. Proposed minimum is one completed minute closing at least one tick away. Record maximum distance and test larger minimums separately. Above A seek shorts, below A seek longs. Reset on a return to A, including a wick touch on a later bar. Require a fresh excursion before another setup. Skip a confirmation bar that already touches A. Test inverted bias separately.
+2. **Confirm structure.** Use session bars only. A swing low has a strictly lower low than both adjacent bars. A swing high has a strictly higher high than both. Confirm only after the right bar closes. Reject ties. Compare the five-bar pivot separately.
+3. **Wait for the break.** After the excursion, short on the first later one-minute close below the latest confirmed swing low while still above A. Mirror for longs above a swing high while below A. Consume the level on its first closing break. A wick through or close exactly on the level fails. Enter next minute at the modeled market fill.
+4. **Comparison entries.** Test displacement alone and JJ's either-trigger rule with the same excursion requirement. For bearish displacement require a green previous bar, a red current bar with strictly larger absolute body and a close below the previous low. Reverse for bullish displacement. Full body containment and engulfing multiple candles are extra filters. Record both flags, issue one order and allow one position. Cancel if the next open is at or through A or modeled entry slippage removes the remaining reward. Use two NQ, a fixed 25-point stop and target A. Compare displacement alone, structure alone, and stops of 37.5, 50 and 75 points. Compare stop variants in R and disclose dollar exposure.
 5. Require a fresh signal on a bar after exit. Increment the streak on net losses, reset on nonnegative exits, lock after loss three until the next session. Never move A. No layering, trailing or break-even edits.
 
-**Acceptance case.** A = 20,000. Prior bar opens 19,980, closes 19,982 and has high 19,985. A bullish bar from 19,982 to 19,985 fails. A close at 19,985.25 qualifies for displacement. A subsequent open at 20,001 cancels. Test the mirrored short, premature swing use, duplicate triggers and loss sequences L-L-W-L versus L-L-L.
+**Acceptance cases.** A = 20,000. After an upward excursion, lows of 20,030, 20,025 and 20,028 confirm a swing low only after bar three closes. A later close at 20,025 fails. A close at 20,024.75 with low 20,023 qualifies even without displacement. A subsequent open below A cancels. Separately, a green bar from 20,030 to 20,032 with low 20,028 followed by a red bar from 20,032 to 20,027.75 qualifies for displacement. Without a swing break the baseline stays flat. Test the mirrored short, premature swing use, duplicate triggers and loss sequences L-L-W-L versus L-L-L.
 
 ## Build and validation order
 
