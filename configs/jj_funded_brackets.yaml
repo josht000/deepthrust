@@ -1,0 +1,39 @@
+horizon: 50
+baseline: {stop: 90, target: 270}
+# Test closer targets for more qualifying wins, and different stops for survival.
+variants:
+  s045_t060: {stop: 45, target: 60}
+  s045_t090: {stop: 45, target: 90}
+  s045_t120: {stop: 45, target: 120}
+  s045_t150: {stop: 45, target: 150}
+  s045_t210: {stop: 45, target: 210}
+  s045_t270: {stop: 45, target: 270}
+  s060_t060: {stop: 60, target: 60}
+  s060_t090: {stop: 60, target: 90}
+  s060_t120: {stop: 60, target: 120}
+  s060_t150: {stop: 60, target: 150}
+  s060_t210: {stop: 60, target: 210}
+  s060_t270: {stop: 60, target: 270}
+  s075_t060: {stop: 75, target: 60}
+  s075_t090: {stop: 75, target: 90}
+  s075_t120: {stop: 75, target: 120}
+  s075_t150: {stop: 75, target: 150}
+  s075_t210: {stop: 75, target: 210}
+  s075_t270: {stop: 75, target: 270}
+  s090_t060: {stop: 90, target: 60}
+  s090_t090: {stop: 90, target: 90}
+  s090_t120: {stop: 90, target: 120}
+  s090_t150: {stop: 90, target: 150}
+  s090_t210: {stop: 90, target: 210}
+  s105_t060: {stop: 105, target: 60}
+  s105_t090: {stop: 105, target: 90}
+  s105_t120: {stop: 105, target: 120}
+  s105_t150: {stop: 105, target: 150}
+  s105_t210: {stop: 105, target: 210}
+  s105_t270: {stop: 105, target: 270}
+  s120_t060: {stop: 120, target: 60}
+  s120_t090: {stop: 120, target: 90}
+  s120_t120: {stop: 120, target: 120}
+  s120_t150: {stop: 120, target: 150}
+  s120_t210: {stop: 120, target: 210}
+  s120_t270: {stop: 120, target: 270}

@@ -1,0 +1,9 @@
+{
+  "configs/jj_topstep_survival.yaml": "ca29ab6724e9e7c65adba42e31fc68b531404435eccdaada461769a34593b1c4",
+  "configs/jj_firm_funding.yaml": "59ac6e6cb706e56b5b7e8671d941ac44af7374513eae4057cabc18d6e34fe67b",
+  "configs/jj_funded_payout.yaml": "33a023cb766d85b62ef014de72a9f07e56e4be0093431146d767d7430bcb1d8c",
+  "results/jj_eval/databento/global/nq.csv": "c11cc6097b21faf40cbb186e6e7ab1017e90bd85e4e4a158d5c333e2d511c609",
+  "results/jj_funded_brackets/daily_paths.csv": "c652f153efe94f20594bd72aab8445fe478728e384fb97de8923dfa5e837ec23",
+  "tools/jj_funded_payout.py": "d729fce3ffcebfb391cd26a32408b774b451d3c7b0471bca9ddaf336b4a22bfc",
+  "tools/jj_topstep_survival.py": "965d15b2de9f4298dc6691c8262a28214e66c657c2d1f82fb5ffa41cdbd1ee9a"
+}

@@ -1,6 +1,10 @@
 //! Offline JJ Simon indicator reconstruction on the frozen historical sample.
 #[path = "../strategies/jj_eval/account.rs"]
 mod account;
+#[path = "../strategies/jj_eval/annual.rs"]
+mod annual;
+#[path = "../strategies/jj_eval/regimes.rs"]
+mod regimes;
 #[path = "../strategies/jj_eval/signals.rs"]
 mod signals;
 #[path = "../strategies/jj_eval/vwap.rs"]
@@ -9,9 +13,9 @@ mod vwap;
 use account::{Config, Day, Outcome, replay_windows};
 use chrono::Timelike;
 use deepthrust::pal::{
-    ingest::sha256_file, raw::load_raw_file, sessions::into_sessions, types::Bar,
+    engine::Trade, ingest::sha256_file, raw::load_raw_file, sessions::into_sessions, types::Bar,
 };
-use signals::{EntryRule, Policy, qualified_trade};
+use signals::{EntryRule, Policy, qualified_setup, qualified_trade, rebracket};
 use std::{collections::BTreeMap, fs, io::Write, path::Path};
 use vwap::{ANCHORS, Filters, Series};
 
@@ -25,6 +29,18 @@ struct Grid {
     sigma_bands: Vec<f64>,
     slope_minutes: Vec<usize>,
     dynamic_min_r: Vec<f64>,
+}
+
+#[derive(serde::Deserialize, Clone, Copy)]
+struct Bracket {
+    stop: u32,
+    target: u32,
+}
+
+#[derive(serde::Deserialize)]
+struct FundedGrid {
+    baseline: Bracket,
+    variants: BTreeMap<String, Bracket>,
 }
 
 // The original 70 masks are not available. This grid preserves the documented controls
@@ -124,6 +140,7 @@ struct Sample<'a> {
     bars: &'a [Bar],
     filters: Filters,
     levels: BTreeMap<&'static str, Series>,
+    premarket_range: f64,
 }
 
 #[derive(serde::Serialize)]
@@ -174,14 +191,39 @@ fn variants(filters: &Filters, grid: &Grid, expanded: bool) -> Vec<Variant> {
     variants
 }
 
+fn frozen_setup(day: &Sample<'_>) -> Option<(Trade, Option<f64>)> {
+    let policy = Policy {
+        entry: EntryRule::Bos,
+        stop_ticks: 90,
+        reward_ticks: 270,
+    };
+    qualified_setup(day.bars, policy, true, 1, None, |start, i, side| {
+        day.filters["rolling60_gap15"][i] && has_outward_body(day.bars, start, i, side)
+    })
+}
+
+fn frozen_trade(day: &Sample<'_>) -> Option<Trade> {
+    frozen_setup(day).map(|(trade, _)| trade)
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let export_funding = std::env::args().nth(1).as_deref() == Some("--funding-path");
-    let expanded = match std::env::args().skip(1).collect::<Vec<_>>().as_slice() {
-        [] => false,
-        [flag] if flag == "--vwap" => true,
-        [flag] if flag == "--funding-path" => true,
-        _ => return Err("Usage: jj_indicators [--vwap|--funding-path]".into()),
-    };
+    let export_brackets = std::env::args().nth(1).as_deref() == Some("--funded-brackets");
+    let export_annual = std::env::args().nth(1).as_deref() == Some("--topstep-annual");
+    let export_regimes = std::env::args().nth(1).as_deref() == Some("--topstep-regimes");
+    let expanded =
+        match std::env::args().skip(1).collect::<Vec<_>>().as_slice() {
+            [] => false,
+            [flag] if flag == "--vwap" => true,
+            [flag] if flag == "--funding-path" => true,
+            [flag] if flag == "--funded-brackets" => true,
+            [flag] if flag == "--topstep-annual" => true,
+            [flag] if flag == "--topstep-regimes" => true,
+            _ => return Err(
+                "Usage: jj_indicators [--vwap|--funding-path|--funded-brackets|--topstep-annual|--topstep-regimes]"
+                    .into(),
+            ),
+        };
     let grid: Grid = serde_yaml::from_slice(&fs::read("configs/jj_indicators.yaml")?)?;
     let c: Config = serde_yaml::from_slice(&fs::read("configs/jj_bos.yaml")?)?;
     let input = Path::new("results/jj_eval/databento/global/nq.csv");
@@ -240,6 +282,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             bars,
             filters,
             levels,
+            premarket_range: s.bars[k - 30..k]
+                .iter()
+                .map(|b| b.high)
+                .fold(f64::NEG_INFINITY, f64::max)
+                - s.bars[k - 30..k]
+                    .iter()
+                    .map(|b| b.low)
+                    .fold(f64::INFINITY, f64::min),
         });
     }
     if days.len() != 258 || c.sessions != 10 {
@@ -249,6 +299,195 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             c.sessions
         )
         .into());
+    }
+    if export_regimes {
+        #[derive(serde::Deserialize)]
+        struct RegimeGrid {
+            variants: BTreeMap<String, regimes::Continuation>,
+        }
+        let cfg: RegimeGrid =
+            serde_yaml::from_slice(&fs::read("configs/jj_topstep_regimes.yaml")?)?;
+        let dir = Path::new("results/jj_topstep_regimes");
+        fs::create_dir_all(dir)?;
+        let mut out = csv::Writer::from_path(dir.join("daily_paths.csv"))?;
+        out.write_record([
+            "variant",
+            "date",
+            "traded",
+            "net",
+            "peak",
+            "low",
+            "entry_minute",
+            "hold_bars",
+            "entry",
+            "exit",
+            "benchmark_log",
+            "slope",
+            "persistence",
+            "efficiency",
+            "ema_gap",
+            "price_ema",
+            "premarket_proxy",
+        ])?;
+        for day in &days {
+            let vwap = &day.levels["rolling60"].mean;
+            let base = frozen_trade(day).map(|t| rebracket(day.bars, &t, 90, 150));
+            let proxy = day.premarket_range;
+            let mut emit = |name: &str, trade: Option<&Trade>, f: [f64; 5]| -> csv::Result<()> {
+                let path = trade
+                    .map(|t| Day::from_trade(t, day.bars))
+                    .unwrap_or_default();
+                out.serialize((
+                    name,
+                    &day.date,
+                    path.traded,
+                    path.net,
+                    path.peak,
+                    path.low,
+                    trade.map(|t| t.entry_bar),
+                    trade.map(|t| t.exit_bar - t.entry_bar),
+                    trade.map(|t| t.entry_px),
+                    trade.map(|t| t.exit_px),
+                    (day.bars[149].close / day.bars[0].open).ln(),
+                    f,
+                    proxy,
+                ))
+            };
+            let f = base
+                .as_ref()
+                .map(|t| regimes::features(day.bars, vwap, t.entry_bar - 1, -t.dir.sign()))
+                .unwrap_or_default();
+            emit("reversal", base.as_ref(), f)?;
+            for (name, &variant) in &cfg.variants {
+                let standalone = regimes::continuation(day.bars, vwap, variant, 0, None);
+                emit(name, standalone.as_ref().map(|(_, t)| t), [0.; 5])?;
+                let replacement = base.as_ref().and_then(|t| {
+                    regimes::continuation(
+                        day.bars,
+                        vwap,
+                        variant,
+                        t.entry_bar - 1,
+                        Some(-t.dir.sign()),
+                    )
+                });
+                emit(
+                    &format!("replacement_{name}"),
+                    replacement.as_ref().map(|(_, t)| t),
+                    [0.; 5],
+                )?;
+            }
+        }
+        out.flush()?;
+        return Ok(());
+    }
+    if export_annual {
+        #[derive(serde::Deserialize)]
+        struct Grid {
+            baseline: annual::Variant,
+            variants: BTreeMap<String, annual::Variant>,
+        }
+        let cfg: Grid = serde_yaml::from_slice(&fs::read("configs/jj_topstep_annual.yaml")?)?;
+        let dir = Path::new("results/jj_topstep_annual");
+        fs::create_dir_all(dir)?;
+        let mut out = csv::Writer::from_path(dir.join("daily_paths.csv"))?;
+        out.write_record([
+            "variant",
+            "date",
+            "traded",
+            "net",
+            "peak",
+            "low",
+            "entry_minute",
+            "hold_bars",
+            "entry",
+            "exit",
+            "benchmark_log",
+        ])?;
+        let grid = std::iter::once(("baseline".to_owned(), cfg.baseline))
+            .chain(cfg.variants)
+            .collect::<Vec<_>>();
+        for day in &days {
+            let setup = frozen_setup(day);
+            for (name, variant) in &grid {
+                let result = annual::simulate(day.bars, setup.as_ref(), *variant);
+                let path = result.as_ref().map(|(p, _, _)| *p).unwrap_or_default();
+                let trade = result.as_ref().map(|(_, t, _)| t);
+                out.serialize((
+                    name,
+                    &day.date,
+                    path.traded,
+                    path.net,
+                    path.peak,
+                    path.low,
+                    trade.map(|t| t.entry_bar),
+                    trade.map(|t| t.exit_bar - t.entry_bar),
+                    trade.map(|t| t.entry_px),
+                    trade.map(|t| t.exit_px),
+                    (day.bars[149].close / day.bars[0].open).ln(),
+                ))?;
+            }
+        }
+        out.flush()?;
+        return Ok(());
+    }
+    if export_brackets {
+        let cfg: FundedGrid =
+            serde_yaml::from_slice(&fs::read("configs/jj_funded_brackets.yaml")?)?;
+        if (cfg.baseline.stop, cfg.baseline.target) != (90, 270)
+            || cfg.variants.contains_key("baseline")
+            || cfg
+                .variants
+                .values()
+                .any(|b| b.stop == 0 || b.target == 0 || b.target > 270)
+        {
+            return Err("Expected frozen 90/270 baseline and positive funded brackets within its anchor room".into());
+        }
+        let dir = Path::new("results/jj_funded_brackets");
+        fs::create_dir_all(dir)?;
+        let mut out = csv::Writer::from_path(dir.join("daily_paths.csv"))?;
+        out.write_record([
+            "variant",
+            "date",
+            "traded",
+            "net",
+            "peak",
+            "low",
+            "entry_minute",
+            "hold_bars",
+            "entry",
+            "exit",
+            "benchmark_log",
+        ])?;
+        let brackets = std::iter::once(("baseline".into(), cfg.baseline))
+            .chain(cfg.variants)
+            .collect::<Vec<_>>();
+        for day in &days {
+            let frozen = frozen_trade(day);
+            for (name, b) in &brackets {
+                let trade = frozen
+                    .as_ref()
+                    .map(|t| rebracket(day.bars, t, b.stop, b.target));
+                let path = trade
+                    .as_ref()
+                    .map(|t| Day::from_trade(t, day.bars))
+                    .unwrap_or_default();
+                out.serialize((
+                    name,
+                    &day.date,
+                    path.traded,
+                    path.net,
+                    path.peak,
+                    path.low,
+                    trade.as_ref().map(|t| t.entry_bar),
+                    trade.as_ref().map(|t| t.exit_bar - t.entry_bar),
+                    trade.as_ref().map(|t| t.entry_px),
+                    trade.as_ref().map(|t| t.exit_px),
+                    (day.bars[149].close / day.bars[0].open).ln(),
+                ))?;
+            }
+        }
+        out.flush()?;
+        return Ok(());
     }
     if export_funding {
         let dir = Path::new("results/jj_firm_funding");
@@ -264,15 +503,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "entry_minute",
             "hold_bars",
         ])?;
-        let policy = Policy {
-            entry: EntryRule::Bos,
-            stop_ticks: 90,
-            reward_ticks: 270,
-        };
         for day in &days {
-            let trade = qualified_trade(day.bars, policy, true, 1, None, |start, i, side| {
-                day.filters["rolling60_gap15"][i] && has_outward_body(day.bars, start, i, side)
-            });
+            let trade = frozen_trade(day);
             let day_path = trade
                 .as_ref()
                 .map(|t| Day::from_trade(t, day.bars))

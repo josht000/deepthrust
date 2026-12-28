@@ -1,0 +1,7 @@
+year: 2026
+starting_cash: 500
+extra_costs: [0, 25]
+baseline: {target: 1}
+variants:
+  five_accounts: {target: 5}
+  hypothetical_thirty: {target: 30}

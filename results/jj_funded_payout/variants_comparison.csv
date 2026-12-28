@@ -1,0 +1,122 @@
+label,row,policy,starts,funded,paid,paid_given_funded_pct,profitable,mean_fees,mean_cash,mean_net,median_net,requests,first_funded_sessions,closed,sim_limit
+Topstep XFA Standard,1,baseline,123,123,50,40.65,50,201.59,799.96,598.38,-95,60,15.0,66,0
+Topstep XFA Standard,1,five_micros,123,123,78,63.41,78,201.59,810.37,608.78,465.88,106,14.5,46,0
+Topstep XFA Standard,1,fifteen_units,123,123,47,38.21,47,201.59,834.15,632.56,-95,57,15,68,0
+Topstep XFA Standard,1,two_minis,123,123,19,15.45,19,201.59,332.04,130.46,-190,23,8,103,0
+Topstep XFA Standard,1,one_mini_keep_900,123,123,50,40.65,50,201.59,799.96,598.38,-95,60,15.0,66,0
+Topstep XFA Standard,1,one_mini_keep_1500,123,123,50,40.65,50,201.59,799.96,598.38,-95,60,15.0,66,0
+Topstep XFA Standard,1,two_minis_keep_900,123,123,19,15.45,19,201.59,332.04,130.46,-190,23,8,103,0
+Topstep XFA Standard,1,risk_20pct,123,123,89,72.36,88,201.59,824.53,622.94,512.8,110,15,0,0
+Topstep XFA Standard,1,risk_30pct,123,123,82,66.67,82,201.59,821.95,620.36,704.73,99,15.0,0,0
+Topstep XFA Standard,1,risk_30pct_keep_900,123,123,81,65.85,81,201.59,809.91,608.32,704.73,98,15,0,0
+Topstep XFA Standard,1,risk_40pct_keep_900,123,123,72,58.54,72,201.59,915.41,713.83,742.35,88,15.0,0,0
+Topstep XFA Consistency,1,baseline,123,123,50,40.65,50,201.59,826.41,624.82,-95,57,15.0,66,0
+Topstep XFA Consistency,1,five_micros,123,123,72,58.54,72,201.59,768.57,566.98,520.5,97,15.0,45,0
+Topstep XFA Consistency,1,fifteen_units,123,123,47,38.21,47,201.59,1006.04,804.45,-95,50,15,68,0
+Topstep XFA Consistency,1,two_minis,123,123,19,15.45,19,201.59,482.93,281.34,-190,22,6,103,0
+Topstep XFA Consistency,1,one_mini_keep_900,123,123,50,40.65,50,201.59,826.41,624.82,-95,57,15.0,66,0
+Topstep XFA Consistency,1,one_mini_keep_1500,123,123,50,40.65,50,201.59,826.41,624.82,-95,57,15.0,66,0
+Topstep XFA Consistency,1,two_minis_keep_900,123,123,19,15.45,19,201.59,482.93,281.34,-190,22,6,103,0
+Topstep XFA Consistency,1,risk_20pct,123,123,74,60.16,74,201.59,847.49,645.9,1081.42,74,16.0,0,0
+Topstep XFA Consistency,1,risk_30pct,123,123,40,32.52,40,201.59,878.05,676.46,-95,40,21.0,0,0
+Topstep XFA Consistency,1,risk_30pct_keep_900,123,123,40,32.52,40,201.59,878.05,676.46,-95,40,21.0,0,0
+Topstep XFA Consistency,1,risk_40pct_keep_900,123,123,55,44.72,55,201.59,1273.17,1071.59,-95,58,21,0,0
+DayTraders.com EOD Pro,19,baseline,123,123,37,30.08,37,217.2,601.63,384.43,-105,37,25,65,0
+DayTraders.com EOD Pro,19,five_micros,123,123,54,43.9,54,217.2,441.87,224.67,-105,54,25.0,34,0
+DayTraders.com EOD Pro,19,fifteen_units,123,123,34,27.64,34,217.2,552.85,335.65,-105,34,25.0,66,0
+DayTraders.com EOD Pro,19,two_minis,123,123,16,13.01,16,217.2,260.16,42.97,-205,16,29.0,101,0
+DayTraders.com EOD Pro,19,one_mini_keep_900,123,123,37,30.08,37,217.2,601.63,384.43,-105,37,25,65,0
+DayTraders.com EOD Pro,19,one_mini_keep_1500,123,123,37,30.08,37,217.2,601.63,384.43,-105,37,25,65,0
+DayTraders.com EOD Pro,19,two_minis_keep_900,123,123,16,13.01,16,217.2,260.16,42.97,-205,16,29.0,101,0
+DayTraders.com EOD Pro,19,risk_20pct,123,123,15,12.2,15,217.2,243.9,26.71,-105,15,23,0,0
+DayTraders.com EOD Pro,19,risk_30pct,123,123,25,20.33,25,217.2,406.5,189.31,-105,25,23,0,0
+DayTraders.com EOD Pro,19,risk_30pct_keep_900,123,123,25,20.33,25,217.2,406.5,189.31,-105,25,23,0,0
+DayTraders.com EOD Pro,19,risk_40pct_keep_900,123,123,30,24.39,30,217.2,487.8,270.61,-105,30,25.5,0,0
+The Trading Pit Futures Prime,27,baseline,123,115,43,37.39,43,235.02,559.31,324.28,-99,47,15,66,0
+The Trading Pit Futures Prime,27,five_micros,123,115,73,63.48,73,235.02,579.13,344.1,300.0,92,15,42,0
+The Trading Pit Futures Prime,27,fifteen_units,123,115,39,33.91,39,235.02,559.35,324.33,-99,43,15,69,0
+The Trading Pit Futures Prime,27,two_minis,123,115,17,14.78,17,235.02,221.14,-13.89,-198,17,17,97,0
+The Trading Pit Futures Prime,27,one_mini_keep_900,123,115,43,37.39,43,235.02,559.31,324.28,-99,47,15,66,0
+The Trading Pit Futures Prime,27,one_mini_keep_1500,123,115,43,37.39,43,235.02,559.31,324.28,-99,47,15,66,0
+The Trading Pit Futures Prime,27,two_minis_keep_900,123,115,17,14.78,17,235.02,221.14,-13.89,-198,17,17,97,0
+The Trading Pit Futures Prime,27,risk_20pct,123,115,81,70.43,81,235.02,633.58,398.56,383.4,103,15,0,0
+The Trading Pit Futures Prime,27,risk_30pct,123,115,77,66.96,76,235.02,668.9,433.88,407.0,94,15,13,0
+The Trading Pit Futures Prime,27,risk_30pct_keep_900,123,115,74,64.35,74,235.02,647.06,412.04,407.0,91,15.0,13,0
+The Trading Pit Futures Prime,27,risk_40pct_keep_900,123,115,65,56.52,65,235.02,708.76,473.74,552.6,74,15,30,0
+FundedNext Flex,23,baseline,123,113,39,34.51,39,319.34,498.17,178.83,-141.99,43,15,68,0
+FundedNext Flex,23,five_micros,123,113,62,54.87,62,319.34,660.0,340.66,341.29,85,15.0,53,0
+FundedNext Flex,23,fifteen_units,123,113,18,15.93,18,319.34,208.54,-110.8,-224.98,18,17.0,95,0
+FundedNext Flex,23,two_minis,123,113,18,15.93,18,319.34,208.54,-110.8,-224.98,18,17.0,95,0
+FundedNext Flex,23,one_mini_keep_900,123,113,39,34.51,39,319.34,498.17,178.83,-141.99,43,15,68,0
+FundedNext Flex,23,one_mini_keep_1500,123,113,39,34.51,39,319.34,497.85,178.51,-141.99,43,15,68,0
+FundedNext Flex,23,two_minis_keep_900,123,113,18,15.93,18,319.34,208.54,-110.8,-224.98,18,17.0,95,0
+FundedNext Flex,23,risk_20pct,123,113,71,62.83,71,319.34,384.21,64.87,173.92,79,15,0,0
+FundedNext Flex,23,risk_30pct,123,113,71,62.83,71,319.34,585.66,266.32,438.97,84,15,7,0
+FundedNext Flex,23,risk_30pct_keep_900,123,113,67,59.29,67,319.34,540.29,220.95,235.91,80,15,6,0
+FundedNext Flex,23,risk_40pct_keep_900,123,113,38,33.63,38,319.34,357.08,37.74,-141.99,38,15.0,34,0
+FTMO Futures Growth,20,baseline,123,115,43,37.39,43,277.46,634.68,357.22,-119,46,15,66,0
+FTMO Futures Growth,20,five_micros,123,115,65,56.52,65,277.46,686.53,409.06,339.5,87,15,42,0
+FTMO Futures Growth,20,fifteen_units,123,115,39,33.91,39,277.46,713.41,435.95,-119,39,15,69,0
+FTMO Futures Growth,20,two_minis,123,115,17,14.78,17,277.46,310.98,33.51,-228,17,6,97,0
+FTMO Futures Growth,20,one_mini_keep_900,123,115,43,37.39,43,277.46,634.68,357.22,-119,46,15,66,0
+FTMO Futures Growth,20,one_mini_keep_1500,123,115,43,37.39,43,277.46,634.68,357.22,-119,46,15,66,0
+FTMO Futures Growth,20,two_minis_keep_900,123,115,17,14.78,17,277.46,310.98,33.51,-228,17,6,97,0
+FTMO Futures Growth,20,risk_20pct,123,115,66,57.39,66,277.46,758.64,481.17,907.4,66,16.0,0,0
+FTMO Futures Growth,20,risk_30pct,123,115,38,33.04,38,277.46,695.12,417.66,-119,38,21.0,0,0
+FTMO Futures Growth,20,risk_30pct_keep_900,123,115,38,33.04,38,277.46,695.12,417.66,-119,38,21.0,0,0
+FTMO Futures Growth,20,risk_40pct_keep_900,123,115,48,41.74,48,277.46,878.05,600.59,-119,48,21.0,0,0
+AquaFunded Flex Daily Loss,17,baseline,123,115,43,37.39,43,301.5,632.75,331.26,-127,47,15,66,0
+AquaFunded Flex Daily Loss,17,five_micros,123,115,70,60.87,70,301.5,646.93,345.44,297.5,85,14.0,54,0
+AquaFunded Flex Daily Loss,17,fifteen_units,123,115,39,33.91,39,301.5,629.27,327.77,-127,43,15,69,0
+AquaFunded Flex Daily Loss,17,two_minis,123,115,17,14.78,17,301.5,248.78,-52.72,-254,17,8,97,0
+AquaFunded Flex Daily Loss,17,one_mini_keep_900,123,115,43,37.39,43,301.5,632.75,331.26,-127,47,15,66,0
+AquaFunded Flex Daily Loss,17,one_mini_keep_1500,123,115,43,37.39,43,301.5,629.32,327.82,-127,47,15,66,0
+AquaFunded Flex Daily Loss,17,two_minis_keep_900,123,115,17,14.78,17,301.5,248.78,-52.72,-254,17,8,97,0
+AquaFunded Flex Daily Loss,17,risk_20pct,123,115,76,66.09,76,301.5,699.57,398.07,384.8,94,15.0,0,0
+AquaFunded Flex Daily Loss,17,risk_30pct,123,115,74,64.35,74,301.5,706.78,405.28,411.0,87,15.0,0,0
+AquaFunded Flex Daily Loss,17,risk_30pct_keep_900,123,115,69,60.0,69,301.5,664.55,363.05,303.0,75,15,0,0
+AquaFunded Flex Daily Loss,17,risk_40pct_keep_900,123,115,65,56.52,65,301.5,788.35,486.86,559.17,68,15,0,0
+LucidFlex DLL On,24,baseline,123,115,43,37.39,43,304.89,629.22,324.33,-128.43,47,15,66,0
+LucidFlex DLL On,24,five_micros,123,115,70,60.87,70,304.89,636.62,331.72,291.78,85,15.0,52,0
+LucidFlex DLL On,24,fifteen_units,123,115,39,33.91,39,304.89,629.27,324.38,-128.43,43,15,69,0
+LucidFlex DLL On,24,two_minis,123,115,17,14.78,17,304.89,248.78,-56.11,-256.86,17,17,97,0
+LucidFlex DLL On,24,one_mini_keep_900,123,115,43,37.39,43,304.89,629.22,324.33,-128.43,47,15,66,0
+LucidFlex DLL On,24,one_mini_keep_1500,123,115,43,37.39,43,304.89,625.78,320.89,-128.43,47,15,66,0
+LucidFlex DLL On,24,two_minis_keep_900,123,115,17,14.78,17,304.89,248.78,-56.11,-256.86,17,17,97,0
+LucidFlex DLL On,24,risk_20pct,123,115,76,66.09,76,304.89,683.09,378.2,379.08,94,15.0,0,0
+LucidFlex DLL On,24,risk_30pct,123,115,74,64.35,74,304.89,697.96,393.07,406.71,87,15.0,0,0
+LucidFlex DLL On,24,risk_30pct_keep_900,123,115,69,60.0,69,304.89,655.72,350.83,298.71,75,15,0,0
+LucidFlex DLL On,24,risk_40pct_keep_900,123,115,65,56.52,65,304.89,788.35,483.46,553.45,68,15,0,0
+Alpha Futures Zero,13,baseline,123,123,50,40.65,50,349.5,625.61,276.11,-169,57,15.0,63,0
+Alpha Futures Zero,13,five_micros,123,123,72,58.54,72,349.5,725.24,375.74,318.5,88,15.0,41,0
+Alpha Futures Zero,13,fifteen_units,123,123,44,35.77,44,349.5,482.93,133.42,-169,44,16.0,68,0
+Alpha Futures Zero,13,two_minis,123,123,44,35.77,44,349.5,482.93,133.42,-169,44,16.0,67,0
+Alpha Futures Zero,13,one_mini_keep_900,123,123,50,40.65,50,349.5,625.61,276.11,-169,57,15.0,63,0
+Alpha Futures Zero,13,one_mini_keep_1500,123,123,50,40.65,50,349.5,625.61,276.11,-169,57,15.0,63,0
+Alpha Futures Zero,13,two_minis_keep_900,123,123,44,35.77,44,349.5,482.93,133.42,-169,44,16.0,67,0
+Alpha Futures Zero,13,risk_20pct,123,123,71,57.72,71,349.5,771.11,421.61,863.0,71,16,0,0
+Alpha Futures Zero,13,risk_30pct,123,123,54,43.9,54,349.5,592.68,243.18,-169,54,21.0,25,0
+Alpha Futures Zero,13,risk_30pct_keep_900,123,123,54,43.9,54,349.5,592.68,243.18,-169,54,21.0,25,0
+Alpha Futures Zero,13,risk_40pct_keep_900,123,123,61,49.59,61,349.5,669.51,320.01,-169,61,21,39,0
+FuturesElite Prime,32,baseline,123,122,0,0.0,0,351.31,0,-351.31,-288,0,,62,0
+FuturesElite Prime,32,five_micros,123,122,30,24.59,30,351.31,396.59,45.28,-179,30,21.0,25,0
+FuturesElite Prime,32,fifteen_units,123,122,0,0.0,0,351.31,0,-351.31,-288,0,,63,0
+FuturesElite Prime,32,two_minis,123,122,0,0.0,0,351.31,0,-351.31,-288,0,,63,0
+FuturesElite Prime,32,one_mini_keep_900,123,122,0,0.0,0,351.31,0,-351.31,-288,0,,62,0
+FuturesElite Prime,32,one_mini_keep_1500,123,122,0,0.0,0,351.31,0,-351.31,-288,0,,62,0
+FuturesElite Prime,32,two_minis_keep_900,123,122,0,0.0,0,351.31,0,-351.31,-288,0,,63,0
+FuturesElite Prime,32,risk_20pct,123,122,0,0.0,0,351.31,0,-351.31,-288,0,,0,0
+FuturesElite Prime,32,risk_30pct,123,122,0,0.0,0,351.31,0,-351.31,-288,0,,0,0
+FuturesElite Prime,32,risk_30pct_keep_900,123,122,0,0.0,0,351.31,0,-351.31,-288,0,,0,0
+FuturesElite Prime,32,risk_40pct_keep_900,123,122,0,0.0,0,351.31,0,-351.31,-288,0,,0,0
+E8 Futures Signature,30,baseline,123,123,49,39.84,49,360.73,422.76,62.03,-170,52,16,63,0
+E8 Futures Signature,30,five_micros,123,123,69,56.1,37,360.73,222.31,-138.42,-170,78,16,34,0
+E8 Futures Signature,30,fifteen_units,123,123,46,37.4,46,360.73,398.37,37.64,-170,49,16.0,67,0
+E8 Futures Signature,30,two_minis,123,123,19,15.45,19,360.73,178.86,-181.87,-340,22,7,102,0
+E8 Futures Signature,30,one_mini_keep_900,123,123,49,39.84,49,360.73,422.76,62.03,-170,52,16,63,0
+E8 Futures Signature,30,one_mini_keep_1500,123,123,49,39.84,49,360.73,422.76,62.03,-170,52,16,63,0
+E8 Futures Signature,30,two_minis_keep_900,123,123,19,15.45,19,360.73,178.86,-181.87,-340,22,7,102,0
+E8 Futures Signature,30,risk_20pct,123,123,57,46.34,57,360.73,428.64,67.91,-170,57,16,3,0
+E8 Futures Signature,30,risk_30pct,123,123,27,21.95,27,360.73,219.51,-141.22,-170,27,21,31,0
+E8 Futures Signature,30,risk_30pct_keep_900,123,123,27,21.95,27,360.73,219.51,-141.22,-170,27,21,31,0
+E8 Futures Signature,30,risk_40pct_keep_900,123,123,39,31.71,39,360.73,317.07,-43.66,-170,39,21,41,0

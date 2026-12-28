@@ -1,0 +1,3 @@
+id,trend,net_points,sharpe,profit_factor,trades,win_pct,random_pick_points,bias,skill,skill_pct,evidence,sample,sample_start,sample_end
+3109,-896.75,859.95,2.1923,1.4486,129,34.1085,-25.8,1702.8318,53.8682,6.2641,trade_count_met,dev,2025-12-26,2026-08-26
+3109,-151.25,620.15,2.9621,1.6232,68,35.2941,-13.6,0.0,771.4,124.3893,trade_count_met,historical_check,2026-08-27,2026-12-24

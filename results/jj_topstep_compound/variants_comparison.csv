@@ -1,0 +1,7 @@
+scenario,extra,target,first_target_date,max_active,year_end_active,funded,purchased,paid_resets,renewals,cancellations,blocked_entry_sessions,sessions_at_target,payout_count,biggest_breach_day,min_bankroll,payouts,fees,year_end_bankroll,pocketed,net
+one_account,0,1,2026-01-09,1,0,7,8,3,1,0,0,137,8,1,310,7167.37,1140,6527.37,0,6027.37
+one_account,25,1,2026-01-09,1,0,6,7,4,1,0,0,149,8,1,215,7770.37,1140,7130.37,0,6630.37
+five_accounts,0,5,,3,0,11,12,11,0,0,0,0,11,1,257.65,9962.1,2185,8277.1,0,7777.1
+five_accounts,25,5,,3,0,11,12,12,0,0,0,0,12,2,215,11259.0,2280,9479.0,0,8979.0
+hypothetical_thirty,0,30,,3,0,11,12,11,0,0,0,0,11,1,257.65,9962.1,2185,8277.1,0,7777.1
+hypothetical_thirty,25,30,,3,0,11,12,12,0,0,0,0,12,2,215,11259.0,2280,9479.0,0,8979.0

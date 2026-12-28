@@ -1,0 +1,8 @@
+{
+  "configs/jj_topstep_regimes.yaml": "0e8aaf3320f19abe1d1083f256b835b8e578148f719a908d3a8b18532e96ec33",
+  "configs/jj_firm_funding.yaml": "59ac6e6cb706e56b5b7e8671d941ac44af7374513eae4057cabc18d6e34fe67b",
+  "configs/jj_funded_payout.yaml": "33a023cb766d85b62ef014de72a9f07e56e4be0093431146d767d7430bcb1d8c",
+  "results/jj_topstep_regimes/daily_paths.csv": "ecc174aba080e5324e930054269c1e3b923f06570222637117a045bf3311cf04",
+  "results/jj_topstep_annual/daily_paths.csv": "4b78452a89e23b769a5f66ed65ec8d7506b81564578d6a10ea89036b73038ca7",
+  "results/jj_firm_funding/daily_path.csv": "1e3ee0adc365534d318d379ab9fb62dc630922fd6d47ae517bf32763f331eb1d"
+}

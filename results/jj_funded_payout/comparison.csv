@@ -1,0 +1,81 @@
+row,label,kind,policy,sample,extra_per_mini,status,acquisition_rank_cost,starts,funded,paid,paid_given_funded_pct,profitable,mean_fees,mean_cash,mean_net,median_net,requests,first_funded_sessions,closed,sim_limit
+1,Topstep XFA Standard,baseline,baseline,DEV,0,,271.9,123,123,50,40.65,50,201.59,799.96,598.38,-95,60,15.0,66,0
+1,Topstep XFA Standard,baseline,baseline,later_historical,0,,271.9,37,37,11,29.73,11,166.89,531.92,365.03,-95,11,14,36,0
+1,Topstep XFA Standard,baseline,baseline,later_historical,10,,271.9,37,37,11,29.73,11,166.89,517.21,350.32,-95,11,14,36,0
+1,Topstep XFA Standard,baseline,baseline,later_historical,25,,271.9,37,37,11,29.73,11,166.89,495.13,328.24,-95,11,14,37,0
+1,Topstep XFA Consistency,selected,risk_40pct_keep_900,DEV,0,,271.9,123,123,55,44.72,55,201.59,1273.17,1071.59,-95,58,21,0,0
+1,Topstep XFA Consistency,selected,risk_40pct_keep_900,later_historical,0,,271.9,37,37,0,0.0,0,166.89,0,-166.89,-190,0,,0,0
+1,Topstep XFA Consistency,selected,risk_40pct_keep_900,later_historical,10,,271.9,37,37,0,0.0,0,166.89,0,-166.89,-190,0,,0,0
+1,Topstep XFA Consistency,selected,risk_40pct_keep_900,later_historical,25,,271.9,37,37,0,0.0,0,166.89,0,-166.89,-190,0,,0,0
+19,DayTraders.com EOD Pro,baseline,baseline,DEV,0,,291.21,123,123,37,30.08,37,217.2,601.63,384.43,-105,37,25,65,0
+19,DayTraders.com EOD Pro,baseline,baseline,later_historical,0,,291.21,37,37,9,24.32,9,180.68,486.49,305.81,-205,9,36,25,0
+19,DayTraders.com EOD Pro,baseline,baseline,later_historical,10,,291.21,37,37,9,24.32,9,180.68,486.49,305.81,-205,9,39,25,0
+19,DayTraders.com EOD Pro,baseline,baseline,later_historical,25,,291.21,37,37,9,24.32,9,180.68,486.49,305.81,-205,9,39,26,0
+19,DayTraders.com EOD Pro,selected,baseline,DEV,0,,291.21,123,123,37,30.08,37,217.2,601.63,384.43,-105,37,25,65,0
+19,DayTraders.com EOD Pro,selected,baseline,later_historical,0,,291.21,37,37,9,24.32,9,180.68,486.49,305.81,-205,9,36,25,0
+19,DayTraders.com EOD Pro,selected,baseline,later_historical,10,,291.21,37,37,9,24.32,9,180.68,486.49,305.81,-205,9,39,25,0
+19,DayTraders.com EOD Pro,selected,baseline,later_historical,25,,291.21,37,37,9,24.32,9,180.68,486.49,305.81,-205,9,39,26,0
+27,The Trading Pit Futures Prime,baseline,baseline,DEV,0,,347.2,123,115,43,37.39,43,235.02,559.31,324.28,-99,47,15,66,0
+27,The Trading Pit Futures Prime,baseline,baseline,later_historical,0,,347.2,37,37,9,24.32,9,198,386.85,188.85,-198,9,15,35,0
+27,The Trading Pit Futures Prime,baseline,baseline,later_historical,10,,347.2,37,37,9,24.32,9,198,376.15,178.15,-198,9,15,35,0
+27,The Trading Pit Futures Prime,baseline,baseline,later_historical,25,,347.2,37,37,9,24.32,9,198,360.1,162.1,-198,9,15,37,0
+27,The Trading Pit Futures Prime,selected,risk_40pct_keep_900,DEV,0,,347.2,123,115,65,56.52,65,235.02,708.76,473.74,552.6,74,15,30,0
+27,The Trading Pit Futures Prime,selected,risk_40pct_keep_900,later_historical,0,,347.2,37,37,9,24.32,9,198,219.6,21.6,-198,9,15,14,0
+27,The Trading Pit Futures Prime,selected,risk_40pct_keep_900,later_historical,10,,347.2,37,37,9,24.32,9,198,188.08,-9.92,-198,9,15,15,0
+27,The Trading Pit Futures Prime,selected,risk_40pct_keep_900,later_historical,25,,347.2,37,37,9,24.32,9,198,104.55,-93.45,-198,9,15,20,0
+23,FundedNext Flex,baseline,baseline,DEV,0,,406.27,123,113,39,34.51,39,319.34,498.17,178.83,-141.99,43,15,68,0
+23,FundedNext Flex,baseline,baseline,later_historical,0,,406.27,37,37,0,0.0,0,228.12,0,-228.12,-224.98,0,,37,0
+23,FundedNext Flex,baseline,baseline,later_historical,10,,406.27,37,37,0,0.0,0,228.12,0,-228.12,-224.98,0,,37,0
+23,FundedNext Flex,baseline,baseline,later_historical,25,,406.27,37,37,0,0.0,0,228.12,0,-228.12,-224.98,0,,37,0
+23,FundedNext Flex,selected,five_micros,DEV,0,,406.27,123,113,62,54.87,62,319.34,660.0,340.66,341.29,85,15.0,53,0
+23,FundedNext Flex,selected,five_micros,later_historical,0,,406.27,37,37,13,35.14,13,228.12,267.64,39.52,-141.99,13,15,27,0
+23,FundedNext Flex,selected,five_micros,later_historical,10,,406.27,37,37,13,35.14,13,228.12,254.35,26.23,-141.99,13,15,27,0
+23,FundedNext Flex,selected,five_micros,later_historical,25,,406.27,37,37,13,35.14,13,228.12,234.42,6.3,-141.99,13,15,28,0
+20,FTMO Futures Growth,baseline,baseline,DEV,0,,406.63,123,115,43,37.39,43,277.46,634.68,357.22,-119,46,15,66,0
+20,FTMO Futures Growth,baseline,baseline,later_historical,0,,406.63,37,37,9,24.32,9,233.68,435.21,201.54,-238,9,15,35,0
+20,FTMO Futures Growth,baseline,baseline,later_historical,10,,406.63,37,37,9,24.32,9,233.68,423.17,189.49,-238,9,15,35,0
+20,FTMO Futures Growth,baseline,baseline,later_historical,25,,406.63,37,37,9,24.32,9,233.68,405.11,171.43,-238,9,15,37,0
+20,FTMO Futures Growth,selected,risk_40pct_keep_900,DEV,0,,406.63,123,115,48,41.74,48,277.46,878.05,600.59,-119,48,21.0,0,0
+20,FTMO Futures Growth,selected,risk_40pct_keep_900,later_historical,0,,406.63,37,37,0,0.0,0,233.68,0,-233.68,-238,0,,0,0
+20,FTMO Futures Growth,selected,risk_40pct_keep_900,later_historical,10,,406.63,37,37,0,0.0,0,233.68,0,-233.68,-238,0,,0,0
+20,FTMO Futures Growth,selected,risk_40pct_keep_900,later_historical,25,,406.63,37,37,0,0.0,0,233.68,0,-233.68,-238,0,,0,0
+17,AquaFunded Flex Daily Loss,baseline,baseline,DEV,0,,445.39,123,115,43,37.39,43,301.5,632.75,331.26,-127,47,15,66,0
+17,AquaFunded Flex Daily Loss,baseline,baseline,later_historical,0,,445.39,37,37,9,24.32,9,254,435.21,181.21,-254,9,15,35,0
+17,AquaFunded Flex Daily Loss,baseline,baseline,later_historical,10,,445.39,37,37,9,24.32,9,254,423.17,169.17,-254,9,15,35,0
+17,AquaFunded Flex Daily Loss,baseline,baseline,later_historical,25,,445.39,37,37,9,24.32,9,254,405.11,151.11,-254,9,15,37,0
+17,AquaFunded Flex Daily Loss,selected,risk_40pct_keep_900,DEV,0,,445.39,123,115,65,56.52,65,301.5,788.35,486.86,559.17,68,15,0,0
+17,AquaFunded Flex Daily Loss,selected,risk_40pct_keep_900,later_historical,0,,445.39,37,37,9,24.32,9,254,247.05,-6.95,-254,9,15,0,0
+17,AquaFunded Flex Daily Loss,selected,risk_40pct_keep_900,later_historical,10,,445.39,37,37,9,24.32,9,254,204.25,-49.75,-254,9,15,0,0
+17,AquaFunded Flex Daily Loss,selected,risk_40pct_keep_900,later_historical,25,,445.39,37,37,0,0.0,0,254,0,-254,-254,0,,0,0
+24,LucidFlex DLL On,baseline,baseline,DEV,0,,450.41,123,115,43,37.39,43,304.89,629.22,324.33,-128.43,47,15,66,0
+24,LucidFlex DLL On,baseline,baseline,later_historical,0,,450.41,37,37,9,24.32,9,256.86,435.21,178.35,-256.86,9,15,35,0
+24,LucidFlex DLL On,baseline,baseline,later_historical,10,,450.41,37,37,9,24.32,9,256.86,423.17,166.31,-256.86,9,15,35,0
+24,LucidFlex DLL On,baseline,baseline,later_historical,25,,450.41,37,37,9,24.32,9,256.86,405.11,148.25,-256.86,9,15,37,0
+24,LucidFlex DLL On,selected,risk_40pct_keep_900,DEV,0,,450.41,123,115,65,56.52,65,304.89,788.35,483.46,553.45,68,15,0,0
+24,LucidFlex DLL On,selected,risk_40pct_keep_900,later_historical,0,,450.41,37,37,9,24.32,9,256.86,247.05,-9.81,-256.86,9,15,0,0
+24,LucidFlex DLL On,selected,risk_40pct_keep_900,later_historical,10,,450.41,37,37,9,24.32,9,256.86,204.25,-52.61,-256.86,9,15,0,0
+24,LucidFlex DLL On,selected,risk_40pct_keep_900,later_historical,25,,450.41,37,37,0,0.0,0,256.86,0,-256.86,-256.86,0,,0,0
+13,Alpha Futures Zero,baseline,baseline,DEV,0,USD red-folder execution calendar unavailable,466.22,123,123,50,40.65,50,349.5,625.61,276.11,-169,57,15.0,63,0
+13,Alpha Futures Zero,baseline,baseline,later_historical,0,USD red-folder execution calendar unavailable,466.22,37,37,11,29.73,11,289.32,474.32,185.0,-169,13,14,30,0
+13,Alpha Futures Zero,baseline,baseline,later_historical,10,USD red-folder execution calendar unavailable,466.22,37,37,11,29.73,11,289.32,474.32,185.0,-169,13,14,30,0
+13,Alpha Futures Zero,baseline,baseline,later_historical,25,USD red-folder execution calendar unavailable,466.22,37,37,11,29.73,11,289.32,401.35,112.03,-169,11,14,37,0
+13,Alpha Futures Zero,selected,risk_20pct,DEV,0,USD red-folder execution calendar unavailable,466.22,123,123,71,57.72,71,349.5,771.11,421.61,863.0,71,16,0,0
+13,Alpha Futures Zero,selected,risk_20pct,later_historical,0,USD red-folder execution calendar unavailable,466.22,37,37,0,0.0,0,289.32,0,-289.32,-318,0,,0,0
+13,Alpha Futures Zero,selected,risk_20pct,later_historical,10,USD red-folder execution calendar unavailable,466.22,37,37,0,0.0,0,289.32,0,-289.32,-318,0,,0,0
+13,Alpha Futures Zero,selected,risk_20pct,later_historical,25,USD red-folder execution calendar unavailable,466.22,37,37,0,0.0,0,289.32,0,-289.32,-318,0,,0,0
+32,FuturesElite Prime,baseline,baseline,DEV,0,Fourth cap and exact trailing lock not verified; stop after third,467.25,123,122,0,0.0,0,351.31,0,-351.31,-288,0,,62,0
+32,FuturesElite Prime,baseline,baseline,later_historical,0,Fourth cap and exact trailing lock not verified; stop after third,467.25,37,36,0,0.0,0,310.89,0,-310.89,-288,0,,19,0
+32,FuturesElite Prime,baseline,baseline,later_historical,10,Fourth cap and exact trailing lock not verified; stop after third,467.25,37,36,0,0.0,0,310.89,0,-310.89,-288,0,,19,0
+32,FuturesElite Prime,baseline,baseline,later_historical,25,Fourth cap and exact trailing lock not verified; stop after third,467.25,37,36,0,0.0,0,310.89,0,-310.89,-288,0,,24,0
+32,FuturesElite Prime,selected,five_micros,DEV,0,Fourth cap and exact trailing lock not verified; stop after third,467.25,123,122,30,24.59,30,351.31,396.59,45.28,-179,30,21.0,25,0
+32,FuturesElite Prime,selected,five_micros,later_historical,0,Fourth cap and exact trailing lock not verified; stop after third,467.25,37,36,0,0.0,0,310.89,0,-310.89,-288,0,,0,0
+32,FuturesElite Prime,selected,five_micros,later_historical,10,Fourth cap and exact trailing lock not verified; stop after third,467.25,37,36,0,0.0,0,310.89,0,-310.89,-288,0,,0,0
+32,FuturesElite Prime,selected,five_micros,later_historical,25,Fourth cap and exact trailing lock not verified; stop after third,467.25,37,36,0,0.0,0,310.89,0,-310.89,-288,0,,0,0
+30,E8 Futures Signature,baseline,baseline,DEV,0,,486.55,123,123,49,39.84,49,360.73,422.76,62.03,-170,52,16,63,0
+30,E8 Futures Signature,baseline,baseline,later_historical,0,,486.55,37,37,11,29.73,11,298.65,297.3,-1.35,-170,11,14,30,0
+30,E8 Futures Signature,baseline,baseline,later_historical,10,,486.55,37,37,11,29.73,11,298.65,297.3,-1.35,-170,11,14,30,0
+30,E8 Futures Signature,baseline,baseline,later_historical,25,,486.55,37,37,10,27.03,10,298.65,270.27,-28.38,-170,10,18.0,26,0
+30,E8 Futures Signature,selected,risk_20pct,DEV,0,,486.55,123,123,57,46.34,57,360.73,428.64,67.91,-170,57,16,3,0
+30,E8 Futures Signature,selected,risk_20pct,later_historical,0,,486.55,37,37,0,0.0,0,298.65,0,-298.65,-340,0,,0,0
+30,E8 Futures Signature,selected,risk_20pct,later_historical,10,,486.55,37,37,0,0.0,0,298.65,0,-298.65,-340,0,,0,0
+30,E8 Futures Signature,selected,risk_20pct,later_historical,25,,486.55,37,37,0,0.0,0,298.65,0,-298.65,-340,0,,0,0

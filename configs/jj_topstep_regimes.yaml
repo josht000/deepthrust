@@ -1,0 +1,17 @@
+year: 2026
+starting_cash: 500
+target: 5
+reserve: 500
+settlement_delays: {aeropay: 2, ach: 4, wire: 9}
+transfer_fees: {aeropay: 0, ach: 30, wire: 30}
+start_dates: ['2026-01-02', '2026-02-02', '2026-03-02']
+vwap_veto:
+  slopes: [0, 5, 10]
+  persistence: [0.67, 0.80, 0.93]
+efficiency_veto: [0.25, 0.40, 0.55]
+ema_veto: [0, 5, 10]
+variants:
+  range_30_wait_05: {range: 30, wait: 5}
+  range_30_wait_10: {range: 30, wait: 10}
+  range_60_wait_05: {range: 60, wait: 5}
+  range_60_wait_10: {range: 60, wait: 10}

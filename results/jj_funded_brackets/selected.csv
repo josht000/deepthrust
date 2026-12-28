@@ -1,0 +1,67 @@
+role,row,label,variant,stop,target,extra_per_mini,starts,funded,paid,paid_given_funded_pct,profitable,mean_fees,mean_cash,mean_net,median_net,requests,first_funded_sessions,closed,sim_limit
+control,1,Topstep XFA Standard,baseline,90,270,0,5,5,0,0.0,0,228,0,-228,-190,0,,4,0
+control,1,Topstep XFA Standard,baseline,90,270,10,5,5,0,0.0,0,228,0,-228,-190,0,,4,0
+control,1,Topstep XFA Standard,baseline,90,270,25,5,5,0,0.0,0,228,0,-228,-190,0,,4,0
+payout_pick,1,Topstep XFA Standard,s090_t150,90,150,0,5,5,4,80.0,4,228,681.84,453.84,377.3,4,10.0,4,0
+payout_pick,1,Topstep XFA Standard,s090_t150,90,150,10,5,5,4,80.0,4,228,649.44,421.44,336.8,4,10.0,4,0
+payout_pick,1,Topstep XFA Standard,s090_t150,90,150,25,5,5,4,80.0,4,228,600.84,372.84,276.05,4,10.0,4,0
+control,1,Topstep XFA Consistency,baseline,90,270,0,5,5,0,0.0,0,228,0,-228,-190,0,,4,0
+control,1,Topstep XFA Consistency,baseline,90,270,10,5,5,0,0.0,0,228,0,-228,-190,0,,4,0
+control,1,Topstep XFA Consistency,baseline,90,270,25,5,5,0,0.0,0,228,0,-228,-190,0,,4,0
+payout_pick,1,Topstep XFA Consistency,s090_t120,90,120,0,5,5,4,80.0,4,228,638.73,410.73,498.0,4,11.0,4,0
+payout_pick,1,Topstep XFA Consistency,s090_t120,90,120,10,5,5,4,80.0,4,228,600.93,372.93,453.0,4,11.0,4,0
+payout_pick,1,Topstep XFA Consistency,s090_t120,90,120,25,5,5,3,60.0,3,228,430.2,202.2,195.5,3,10,4,0
+control,19,DayTraders.com EOD Pro,baseline,90,270,0,5,5,0,0.0,0,245,0,-245,-205,0,,4,0
+control,19,DayTraders.com EOD Pro,baseline,90,270,10,5,5,0,0.0,0,245,0,-245,-205,0,,4,0
+control,19,DayTraders.com EOD Pro,baseline,90,270,25,5,5,0,0.0,0,245,0,-245,-205,0,,4,0
+payout_pick,19,DayTraders.com EOD Pro,s060_t270,60,270,0,5,5,1,20.0,1,245,400,155,-105,1,29,3,0
+payout_pick,19,DayTraders.com EOD Pro,s060_t270,60,270,10,5,5,1,20.0,1,245,400,155,-105,1,29,3,0
+payout_pick,19,DayTraders.com EOD Pro,s060_t270,60,270,25,5,5,1,20.0,1,245,400,155,-105,1,29,3,0
+control,27,The Trading Pit Futures Prime,baseline,90,270,0,5,4,0,0.0,0,237.6,0,-237.6,-198,0,,4,0
+control,27,The Trading Pit Futures Prime,baseline,90,270,10,5,4,0,0.0,0,237.6,0,-237.6,-198,0,,4,0
+control,27,The Trading Pit Futures Prime,baseline,90,270,25,5,4,0,0.0,0,237.6,0,-237.6,-198,0,,4,0
+payout_pick,27,The Trading Pit Futures Prime,s090_t150,90,150,0,5,4,3,75.0,3,237.6,381.12,143.52,291.4,3,11,4,0
+payout_pick,27,The Trading Pit Futures Prime,s090_t150,90,150,10,5,4,3,75.0,3,237.6,357.92,120.32,247.4,3,11,4,0
+payout_pick,27,The Trading Pit Futures Prime,s090_t150,90,150,25,5,4,3,75.0,3,237.6,323.12,85.52,181.4,3,11,4,0
+control,23,FundedNext Flex,baseline,90,270,0,5,5,0,0.0,0,298.37,0,-298.37,-283.98,0,,5,0
+control,23,FundedNext Flex,baseline,90,270,10,5,5,0,0.0,0,298.37,0,-298.37,-283.98,0,,5,0
+control,23,FundedNext Flex,baseline,90,270,25,5,5,0,0.0,0,298.37,0,-298.37,-283.98,0,,5,0
+payout_pick,23,FundedNext Flex,s120_t150,120,150,0,5,5,2,40.0,2,298.37,303.71,5.34,-141.99,2,9.5,5,0
+payout_pick,23,FundedNext Flex,s120_t150,120,150,10,5,5,2,40.0,2,298.37,287.56,-10.81,-141.99,2,9.5,5,0
+payout_pick,23,FundedNext Flex,s120_t150,120,150,25,5,5,2,40.0,2,298.37,263.34,-35.04,-141.99,2,9.5,5,0
+control,20,FTMO Futures Growth,baseline,90,270,0,5,4,0,0.0,0,277.6,0,-277.6,-238,0,,4,0
+control,20,FTMO Futures Growth,baseline,90,270,10,5,4,0,0.0,0,277.6,0,-277.6,-238,0,,4,0
+control,20,FTMO Futures Growth,baseline,90,270,25,5,4,0,0.0,0,277.6,0,-277.6,-238,0,,4,0
+payout_pick,20,FTMO Futures Growth,s105_t060,105,60,0,5,4,3,75.0,3,277.6,371.61,94.01,304.0,4,8,3,0
+payout_pick,20,FTMO Futures Growth,s105_t060,105,60,10,5,4,2,50.0,2,277.6,286.65,9.05,-119,3,7.0,3,0
+payout_pick,20,FTMO Futures Growth,s105_t060,105,60,25,5,4,2,50.0,2,277.6,246.15,-31.45,-119,3,7.0,3,0
+control,17,AquaFunded Flex Daily Loss,baseline,90,270,0,5,4,0,0.0,0,304.8,0,-304.8,-254,0,,4,0
+control,17,AquaFunded Flex Daily Loss,baseline,90,270,10,5,4,0,0.0,0,304.8,0,-304.8,-254,0,,4,0
+control,17,AquaFunded Flex Daily Loss,baseline,90,270,25,5,4,0,0.0,0,304.8,0,-304.8,-254,0,,4,0
+payout_pick,17,AquaFunded Flex Daily Loss,s090_t150,90,150,0,5,4,3,75.0,3,304.8,413.28,108.48,264.75,3,11,4,0
+payout_pick,17,AquaFunded Flex Daily Loss,s090_t150,90,150,10,5,4,3,75.0,3,304.8,384.48,79.68,219.75,3,11,4,0
+payout_pick,17,AquaFunded Flex Daily Loss,s090_t150,90,150,25,5,4,3,75.0,3,304.8,383.94,79.14,152.25,3,11,4,0
+control,24,LucidFlex DLL On,baseline,90,270,0,5,4,0,0.0,0,308.23,0,-308.23,-256.86,0,,4,0
+control,24,LucidFlex DLL On,baseline,90,270,10,5,4,0,0.0,0,308.23,0,-308.23,-256.86,0,,4,0
+control,24,LucidFlex DLL On,baseline,90,270,25,5,4,0,0.0,0,308.23,0,-308.23,-256.86,0,,4,0
+payout_pick,24,LucidFlex DLL On,s090_t150,90,150,0,5,4,3,75.0,3,308.23,454.59,146.36,439.92,3,11,4,0
+payout_pick,24,LucidFlex DLL On,s090_t150,90,150,10,5,4,3,75.0,3,308.23,426.69,118.46,381.42,3,11,4,0
+payout_pick,24,LucidFlex DLL On,s090_t150,90,150,25,5,4,3,75.0,3,308.23,427.5,119.27,365.76,3,11,4,0
+control,13,Alpha Futures Zero,baseline,90,270,0,5,5,0,0.0,0,389.6,0,-389.6,-338,0,,4,0
+control,13,Alpha Futures Zero,baseline,90,270,10,5,5,0,0.0,0,389.6,0,-389.6,-338,0,,4,0
+control,13,Alpha Futures Zero,baseline,90,270,25,5,5,0,0.0,0,389.6,0,-389.6,-338,0,,4,0
+payout_pick,13,Alpha Futures Zero,s090_t120,90,120,0,5,5,4,80.0,3,389.6,651.06,261.46,316.0,4,11.0,4,0
+payout_pick,13,Alpha Futures Zero,s090_t120,90,120,10,5,5,4,80.0,3,389.6,611.46,221.86,271.0,4,11.0,4,0
+payout_pick,13,Alpha Futures Zero,s090_t120,90,120,25,5,5,3,60.0,2,389.6,438.03,48.43,-134.5,3,10,4,0
+control,32,FuturesElite Prime,baseline,90,270,0,5,5,0,0.0,0,387.6,0,-387.6,-358,0,,3,0
+control,32,FuturesElite Prime,baseline,90,270,10,5,5,0,0.0,0,387.6,0,-387.6,-358,0,,3,0
+control,32,FuturesElite Prime,baseline,90,270,25,5,5,0,0.0,0,387.6,0,-387.6,-358,0,,4,0
+payout_pick,32,FuturesElite Prime,s060_t150,60,150,0,5,5,1,20.0,1,387.6,360.0,-27.6,-179,1,28,3,0
+payout_pick,32,FuturesElite Prime,s060_t150,60,150,10,5,5,1,20.0,1,387.6,332.82,-54.78,-179,1,28,3,0
+payout_pick,32,FuturesElite Prime,s060_t150,60,150,25,5,5,0,0.0,0,387.6,0,-387.6,-358,0,,3,0
+control,30,E8 Futures Signature,baseline,90,270,0,5,5,0,0.0,0,408,0,-408,-340,0,,4,0
+control,30,E8 Futures Signature,baseline,90,270,10,5,5,0,0.0,0,408,0,-408,-340,0,,4,0
+control,30,E8 Futures Signature,baseline,90,270,25,5,5,0,0.0,0,408,0,-408,-340,0,,4,0
+payout_pick,30,E8 Futures Signature,s090_t150,90,150,0,5,5,3,60.0,2,408,288.8,-119.2,-170,3,10,4,0
+payout_pick,30,E8 Futures Signature,s090_t150,90,150,10,5,5,3,60.0,1,408,248.8,-159.2,-170,3,10,4,0
+payout_pick,30,E8 Futures Signature,s090_t150,90,150,25,5,5,3,60.0,0,408,188.8,-219.2,-170,3,10,4,0

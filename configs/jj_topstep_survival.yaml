@@ -1,0 +1,11 @@
+horizon: 50
+funded_horizon: 30
+baseline: {units: 10, reserve: 0, risk_fraction: 0}
+variants:
+  reserve_900: {reserve: 900}
+  reserve_1350: {reserve: 1350}
+  micros_below_900: {micro_below: 900, micro_units: 5}
+  micros_below_1350: {micro_below: 1350, micro_units: 5}
+  reserve_900_micros_below_1350: {reserve: 900, micro_below: 1350, micro_units: 5}
+  premarket_max_60: {premarket_max: 60}
+  premarket_max_90: {premarket_max: 90}

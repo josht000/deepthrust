@@ -1,0 +1,20 @@
+year: 2026
+fee_budget: 2500
+extra_costs: [0, 25]
+baseline: {kind: control}
+variants:
+  retest_03_00: {kind: retest, wait: 3, tolerance: 0}
+  retest_03_04: {kind: retest, wait: 3, tolerance: 4}
+  retest_06_00: {kind: retest, wait: 6, tolerance: 0}
+  retest_06_04: {kind: retest, wait: 6, tolerance: 4}
+  retest_10_00: {kind: retest, wait: 10, tolerance: 0}
+  retest_10_04: {kind: retest, wait: 10, tolerance: 4}
+  swing_60_02: {kind: swing, max_stop: 60, buffer: 2}
+  swing_60_06: {kind: swing, max_stop: 60, buffer: 6}
+  swing_90_02: {kind: swing, max_stop: 90, buffer: 2}
+  swing_90_06: {kind: swing, max_stop: 90, buffer: 6}
+  micro_control: {kind: micro_control}
+  partial_04_75: {kind: partial, micros: 4, first_target: 75}
+  partial_04_100: {kind: partial, micros: 4, first_target: 100}
+  partial_06_75: {kind: partial, micros: 6, first_target: 75}
+  partial_06_100: {kind: partial, micros: 6, first_target: 100}

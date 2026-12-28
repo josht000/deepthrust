@@ -43,8 +43,20 @@ pub fn qualified_trade(
     entry_target: bool,
     radius: usize,
     target_levels: Option<(&[f64], f64)>,
-    mut qualify: impl FnMut(usize, usize, f64) -> bool,
+    qualify: impl FnMut(usize, usize, f64) -> bool,
 ) -> Option<Trade> {
+    qualified_setup(bars, policy, entry_target, radius, target_levels, qualify)
+        .map(|(trade, _)| trade)
+}
+
+pub fn qualified_setup(
+    bars: &[Bar],
+    policy: Policy,
+    entry_target: bool,
+    radius: usize,
+    target_levels: Option<(&[f64], f64)>,
+    mut qualify: impl FnMut(usize, usize, f64) -> bool,
+) -> Option<(Trade, Option<f64>)> {
     let mut start = 0;
     let anchor = bars.first()?.open;
     let mut swing = None;
@@ -78,7 +90,8 @@ pub fn qualified_trade(
             } else {
                 b.close > a.high
             };
-        let bos = swing.is_some_and(|x: f64| (b.close - x) * d > 0.);
+        let broken = swing.filter(|x: &f64| (b.close - x) * d > 0.);
+        let bos = broken.is_some();
         if bos {
             swing = None;
         }
@@ -120,30 +133,58 @@ pub fn qualified_trade(
         if (anchor - fill) * d < reward {
             continue;
         }
-        let ctx: Vec<_> = (0..bars.len())
-            .map(|j| BarCtx {
-                session: 0,
-                minute_global: j as u64,
-                pre_roll: false,
-                last_before_roll: false,
-            })
-            .collect();
-        return Some(run_order_with_entry_target(
-            bars,
-            &ctx,
-            i,
-            &OrderSpec {
-                dir,
-                entry: Entry::Market,
-                stop: fill - d * 0.25 * policy.stop_ticks as f64,
-                target: Target::Fixed(fill + d * reward),
-                time_exit_minutes: 0,
-                cancel_after_minutes: 0,
-                size: 1.,
-            },
-            &CostModel::for_market(Market::Nq),
-            entry_target,
+        return Some((
+            execute(bars, i, dir, fill, policy.stop_ticks, reward, entry_target),
+            broken,
         ));
     }
     None
+}
+
+pub fn rebracket(bars: &[Bar], trade: &Trade, stop_ticks: u32, target_ticks: u32) -> Trade {
+    execute(
+        bars,
+        trade.entry_bar - 1,
+        trade.dir,
+        trade.entry_px,
+        stop_ticks,
+        target_ticks as f64 * 0.25,
+        true,
+    )
+}
+
+pub(super) fn execute(
+    bars: &[Bar],
+    signal: usize,
+    dir: Direction,
+    fill: f64,
+    stop_ticks: u32,
+    reward: f64,
+    entry_target: bool,
+) -> Trade {
+    let d = dir.sign();
+    let ctx: Vec<_> = (0..bars.len())
+        .map(|j| BarCtx {
+            session: 0,
+            minute_global: j as u64,
+            pre_roll: false,
+            last_before_roll: false,
+        })
+        .collect();
+    run_order_with_entry_target(
+        bars,
+        &ctx,
+        signal,
+        &OrderSpec {
+            dir,
+            entry: Entry::Market,
+            stop: fill - d * 0.25 * stop_ticks as f64,
+            target: Target::Fixed(fill + d * reward),
+            time_exit_minutes: 0,
+            cancel_after_minutes: 0,
+            size: 1.,
+        },
+        &CostModel::for_market(Market::Nq),
+        entry_target,
+    )
 }
