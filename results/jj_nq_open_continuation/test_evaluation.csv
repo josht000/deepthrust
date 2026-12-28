@@ -1,0 +1,10 @@
+variant,horizon,starts,passes,breaches,timeouts,pass_pct,median_days,mean_attempt_trades
+baseline,5,82,3,0,79,3.658537,3.0,0.780488
+baseline,10,77,4,0,73,5.194805,4.0,1.064935
+baseline,20,67,5,0,62,7.462687,5.0,1.268657
+first_candle,5,82,17,0,65,20.731707,2.0,1.865854
+first_candle,10,77,17,0,60,22.077922,2.0,1.922078
+first_candle,20,67,14,0,53,20.895522,2.0,1.850746
+hours12_body,5,82,0,0,82,0.0,,0.719512
+hours12_body,10,77,0,0,77,0.0,,1.012987
+hours12_body,20,67,0,0,67,0.0,,1.343284

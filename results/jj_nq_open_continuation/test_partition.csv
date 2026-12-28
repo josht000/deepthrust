@@ -1,0 +1,4 @@
+variant,period,days,trades,win_pct,pf,sharpe,net_usd,net_r,max_dd_pct,total_log,benchmark_log,trend_usd,random_pick_usd,bias_usd,skill_usd,skill_pct,evidence,net_ci_low,net_ci_high,max_loss_streak,mean_mae_usd,mean_mfe_usd,mean_target_minutes
+baseline,test,86,22,22.727273,0.441673,-3.095576,-9582.0,-9.582,19.164,-0.212748,-0.000603,510.0,-2104.5,0.0,,,insufficient evidence,-20686.125,2540.0,6,-914.863636,654.909091,35.4
+first_candle,test,86,85,38.823529,0.946777,-0.420481,-2793.0,-2.793,21.202,-0.057481,-0.000603,-5935.0,-2723.0,0.0,3142.0,,trade_count_met,-24011.0,16747.05,9,-745.976471,853.047059,10.65625
+hours12_body,test,86,18,16.666667,0.299341,-3.956474,-10636.0,-10.636,21.272,-0.239171,-0.000603,520.0,-3058.5,0.0,,,insufficient evidence,-19260.2,-2047.9,5,-895.333333,489.888889,7.0

@@ -1,6 +1,6 @@
 # JJ Simon NQ | From evaluation to payout · Draft v0.3
 
-**Current scope:** New York 08:30–11:00 ET, one NQ, 10-day evaluations. The recovered historical candidate adds a 75% outward body and rolling VWAP distance above 15 points to BOS, with a 90/270-tick bracket. [Findings and reproduction](futures_fair_price_reversal_and_continuation_findings.md). The original proposals below are research history.
+**Current scope:** The historical 08:30 New York reversion remains a separate [study](futures_fair_price_reversal_and_continuation_findings.md). This plan also tracks a standalone [09:30 open continuation study](#1-session-open-continuation); do not combine the two without chronological account replay.
 
 [Source playbook](futures_fair_price_reversal_and_continuation_jj_simon.html) · [Video](https://www.youtube.com/watch?v=KHEQ5g55dQ4)
 
@@ -19,6 +19,24 @@ JJ describes favoring displacement for evaluations and BOS for funded accounts a
 **Historical multi-session experiment.** Each CME trading day starts with Asia (18:00–19:30 fixed EST the prior evening), then London (03:00–04:30 fixed EST), then New York (09:30–11:00 local ET). Fixed EST is UTC−5 year-round. During daylight saving time the first two starts are 19:00 and 04:00 on New York clocks. Each window resets fair price to its own open, takes at most one qualifying trade and closes positions by the end of minute 90. Carry equity and drawdown across windows, aggregate daily consistency and count each active date once. Stop after a pass or breach. The maximum is three trades per day for ten trading days.
 
 ## 1. Session-open continuation
+
+**Implemented:** `jj_nq_open_continuation` is the standalone 09:30–11:00 New York study. The runner uses the plan's five-minute range and strict opening close, not discretionary intrabar entries. It uses the plan's illustrative static-floor account; actual firm and funded-account replay remain out of scope. The same-window NQ benchmark is used because an intraday QQQ series is not available in the local study data.
+
+**Implementation results:** [Study report](../../../results/jj_nq_open_continuation/summary.md). The baseline passed 20/153 DEV and 5/67 historical TEST starts at 20 sessions. The DEV-selected 12-hour/body-sizing variant passed 41/153 DEV and 0/67 TEST. Neither reaches the minimum trade count. Do not promote on this evidence.
+
+**Reproduce** from the repository root in PowerShell. Skip import if this checkout already has the verified full-hours conversion. The runner refuses to overwrite an existing DEV or TEST ledger; reproduce in a clean worktree.
+
+```powershell
+$py = "C:\data\envs\trading_framework\Scripts\python.exe"
+$dbn = "C:\data\trading\deepthrust\data\NQ\full.dbn\full.dbn"
+& $py tools/import_jj_nq.py $dbn
+cargo test --locked --release --bin jj_nq_open_continuation
+cargo run --locked --release --bin jj_nq_open_continuation -- --dev
+& $py tools/jj_continuation_report.py dev
+cargo run --locked --release --bin jj_nq_open_continuation -- --test
+& $py tools/jj_continuation_report.py test
+& $py tools/update_all_trade_metrics.py
+```
 
 **Source (03:00–05:01).** Follow the opening minute only when its direction agrees with the inverted prior 6–12 hour move and breaks prior structure. Use a static 25-point stop and 38-point target. Above 25 points of opening movement, double both distances and halve size.
 
@@ -121,7 +139,7 @@ Defer scheduled releases and shock-driven anchors until timestamped event inputs
 
 ## Phase 1 implementation | Conservative evaluation screen
 
-See the [handoff](../../jj_eval_handoff.md) for commands. The [runner](../../../src/bin/jj_eval.rs) tests [32 policies](../../../configs/jj_eval.yaml) for each of three [$50K plans](../../futures_prop_firms.md). Override the two-contract reference sizing above with a single NQ contract. Take at most one reversion per New York session, 09:30–11:00, flattening on the last bar. Opening continuation, London and multiple attempts remain separate experiments.
+See the [handoff](../../jj_eval_handoff.md) for commands. The [runner](../../../src/bin/jj_eval.rs) tests [32 policies](../../../configs/jj_eval.yaml) for each of three [$50K plans](../../futures_prop_firms.md). Override the two-contract reference sizing above with a single NQ contract. Take at most one reversion per New York session, 09:30–11:00, flattening on the last bar. The opening continuation implementation is separate from this legacy screen.
 
 | Plan | Minimum traded days | Best day | Trailing floor | Purchase + activation |
 |---|---|---|---|---|

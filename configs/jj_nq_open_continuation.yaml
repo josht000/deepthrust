@@ -1,0 +1,42 @@
+# Freeze before the first continuation run. Dates are reused historical data.
+dev_end: '2026-08-26'
+capital: 50000
+bias_hours: 6
+range_minutes: 5
+structure: range
+sizing_measure: range
+stop_points: 25
+target_points: 38
+wide_points: 25
+contracts: 2
+variants:
+  hours12: {bias_hours: 12}
+  range3: {range_minutes: 3}
+  range10: {range_minutes: 10}
+  range15: {range_minutes: 15}
+  range30: {range_minutes: 30}
+  body: {sizing_measure: body}
+  swing: {structure: swing}
+  first_candle: {structure: none, bias_hours: 0}
+  bias_only: {structure: none}
+  range_only: {bias_hours: 0}
+  hours12_range3: {bias_hours: 12, range_minutes: 3}
+  hours12_range10: {bias_hours: 12, range_minutes: 10}
+  hours12_range15: {bias_hours: 12, range_minutes: 15}
+  hours12_range30: {bias_hours: 12, range_minutes: 30}
+  hours12_body: {bias_hours: 12, sizing_measure: body}
+  hours12_swing: {bias_hours: 12, structure: swing}
+  range3_body: {range_minutes: 3, sizing_measure: body}
+  range10_body: {range_minutes: 10, sizing_measure: body}
+  range15_body: {range_minutes: 15, sizing_measure: body}
+  range30_body: {range_minutes: 30, sizing_measure: body}
+  swing_body: {structure: swing, sizing_measure: body}
+  hours12_swing_body: {bias_hours: 12, structure: swing, sizing_measure: body}
+  target_0p5r: {target_points: 12.5}
+  target_0p75r: {target_points: 18.75}
+  target_1r: {target_points: 25}
+  target_1p5r: {target_points: 37.5}
+  swing_target_0p5r: {structure: swing, target_points: 12.5}
+  swing_target_0p75r: {structure: swing, target_points: 18.75}
+  swing_target_1r: {structure: swing, target_points: 25}
+  swing_target_1p5r: {structure: swing, target_points: 37.5}
