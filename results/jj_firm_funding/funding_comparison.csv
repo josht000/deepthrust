@@ -1,0 +1,91 @@
+row,name,horizon,note,starts,passes,reset_failures,other_restarts,transitions,dll_hits_across_attempts,funding_pct,expected_cost_usd,median_sessions
+1,Topstep Standard,10,,249,87,76,86,0,0,34.9398,289.24,6
+1,Topstep No Activation Fee,10,,249,87,76,86,0,0,34.9398,271.9,6
+2,Earn2Trade Gauntlet Mini,10,"Official product page lists 60 days/reset; help center still lists monthly. $139 LiveSim fee comes out of first withdrawal, not upfront.",249,20,76,153,0,0,8.0321,1774.5,7.5
+3,Earn2Trade TCP50,10,Same official evaluation rules as Gauntlet; new purchase on retry. $139 deferred until first LiveSim withdrawal.,249,20,76,153,0,0,8.0321,2365.5,7.5
+4,OneUp Standard,10,,249,2,60,187,0,0,0.8032,8662.5,10.0
+4,OneUp Pro,10,Pro pricing not confirmed; Standard pricing not imputed.,249,70,60,119,0,0,28.1124,,8.0
+5,TradeDay Quick Pay Intraday,10,,249,15,133,101,0,0,6.0241,2058.4,7
+5,TradeDay Fast Pass EOD,10,Uses 3 trade days per evaluation help page; marketing page says none.,249,87,76,86,0,0,34.9398,709.79,6
+6,Apex Rithmic EOD,10,,249,87,79,83,0,0,34.9398,1813.38,6
+7,Take Profit Trader Classic,10,,249,87,76,86,0,0,34.9398,554.53,6
+8,Lark Funding,10,No confirmed futures evaluation.,,,,,,,,,
+9,Elite Trader Funding EOD,10,$177 activation per secondary source; floor left uncapped in evaluation.,249,86,79,84,0,0,34.5382,906.1,7.0
+10,Tradeify Select,10,,249,71,80,98,0,0,28.5141,515.56,7
+11,My Funded Futures Rapid,10,Rapid without optional DLL; distinct from Rapid EOD funded product.,249,87,76,86,0,0,34.9398,598.17,6
+12,Bulenox Qualification Option 1,10,$148 Master fee per secondary pricing; new purchase on retry (reset does not extend access).,249,87,62,100,0,0,34.9398,648.86,6
+13,Alpha Futures Zero,10,,249,87,76,86,0,0,34.9398,466.22,6
+14,Funded Futures Network MAX Standard,10,Official account card: five $150+ days. Floor assumed to lock at start in eval.,249,15,76,158,0,0,6.0241,2617.27,9
+15,Top One Futures Elite Daily V2,10,,249,71,76,102,0,0,28.5141,654.28,7
+16,BluSky Launch to Sim Funded,10,"$99 on entering Buffer Zone; replay restarts evaluation after Buffer failure, not $250 Buffer reset. Buffer fresh balance and lock at start assumed.",249,4,76,169,87,0,1.6064,5636.0,9.0
+17,AquaFunded Flex Daily Loss 40%,10,$127 assigned to the lower-priced 40% option; no eval floor lock per current market-wide rules.,249,71,80,98,0,0,28.5141,445.39,7
+17,AquaFunded Flex Daily Loss 50%,10,50% option has different unverified price.,249,87,79,83,0,0,34.9398,,6
+18,YRM Prop,10,"Target, loss limit, price and current operations unverified.",,,,,,,,,
+19,DayTraders.com EOD,10,"ArcTrader; exact consistency tolerance unpublished, strict 50% replay.",249,87,79,83,0,0,34.9398,291.21,6
+20,FTMO Futures Growth,10,,249,71,76,102,0,0,28.5141,406.63,7
+21,The5ers DayTrade,10,New plan card supersedes older consistency FAQ. Third-payout refund excluded; eval lock level not specified.,249,15,82,152,0,0,6.0241,1610.2,9
+22,Phidias Express to CASH monthly,10,"First funded CASH account, not live.",249,60,169,20,0,0,24.0964,1302.7,5.0
+22,Phidias Express to CASH one-time,10,"First funded CASH account, not live.",249,60,169,20,0,0,24.0964,3000.45,5.0
+22,Phidias Express to Live monthly,10,,249,6,169,74,60,0,2.4096,13027.0,8.0
+22,Phidias Express to Live one-time,10,,249,6,169,74,60,0,2.4096,30004.5,8.0
+23,FundedNext Futures Flex,10,,249,68,131,50,0,0,27.3092,406.27,7.0
+24,LucidFlex 40%,10,Modeled lower-priced DLL-on configuration; confirm $128.43 checkout pairing.,249,71,76,102,0,0,28.5141,450.41,7
+24,LucidFlex 50% add-on,10,Official 50% option includes 52% effective cushion. Add-on price not confirmed.,249,87,76,86,0,0,34.9398,,6
+25,Legends Trading,10,Firm identity and evaluation unresolved; not Legend Capital.,,,,,,,,,
+26,GOAT EOD 35%,10,One-minute trade/profit mix approximated from minute bars; exact review discretionary.,249,39,76,134,0,0,15.6627,836.38,8
+26,GOAT EOD 50%,10,One-minute trade/profit mix approximated from minute bars; exact review discretionary.,249,66,76,107,0,0,26.506,652.68,6.0
+26,GOAT EOD no consistency,10,One-minute trade/profit mix approximated from minute bars; exact review discretionary.,249,66,76,107,0,0,26.506,886.59,6.0
+27,The Trading Pit Futures Prime,10,Fresh purchase on retry; $79 reset does not restart the 30-day clock.,249,71,76,102,0,0,28.5141,347.2,7
+28,Purdia EOD to Sim Funded,10,First simulated funded account; later payout qualification is not required to open it. No separate eval consistency threshold found.,249,86,79,84,0,0,34.5382,574.78,7.0
+29,BoxcarPrime,10,No optional DLL assumed; confirm list price for that checkout option.,249,87,76,86,0,0,34.9398,515.17,6
+30,E8 Futures Signature,10,,249,87,76,86,0,0,34.9398,486.55,6
+31,Blue Guardian Futures Elite,10,No separate activation fee assumed; confirm checkout.,249,87,76,86,0,0,34.9398,663.06,6
+32,FuturesElite Prime,10,"$179/no activation from Futures Firm Finder (secondary); official $1,200 soft DLL and close-only floor.",249,87,56,106,0,0,34.9398,467.25,6
+33,IQ Capital Core DLL,10,"Storefront $2,000 drawdown and no-fee option; official general rules make the second DLL hit fatal. Verify contradictory Core documentation.",249,87,56,106,0,0,34.9398,1931.9,6
+33,IQ Capital Rapid,10,"Uses $2,000 EOD per product and archived plan terms; generic rules page ambiguous about Rapid.",249,71,56,122,0,0,28.5141,2367.25,7
+33,IQ Capital Flex,10,"Storefront $1,300 limit and 50%; assumes general two-strike DLL also applies to Flex. No waiver modeled.",249,87,56,106,0,0,34.9398,1989.14,6
+1,Topstep Standard,20,,239,114,120,5,0,0,47.6987,251.73,8.0
+1,Topstep No Activation Fee,20,,239,114,120,5,0,0,47.6987,199.17,8.0
+2,Earn2Trade Gauntlet Mini,20,"Official product page lists 60 days/reset; help center still lists monthly. $139 LiveSim fee comes out of first withdrawal, not upfront.",239,78,125,36,0,0,32.636,376.67,14.0
+3,Earn2Trade TCP50,20,Same official evaluation rules as Gauntlet; new purchase on retry. $139 deferred until first LiveSim withdrawal.,239,78,125,36,0,0,32.636,582.18,14.0
+4,OneUp Standard,20,,239,106,119,14,0,0,44.3515,216.04,14.0
+4,OneUp Pro,20,Pro pricing not confirmed; Standard pricing not imputed.,239,116,114,9,0,0,48.5356,,10.0
+5,TradeDay Quick Pay Intraday,20,,239,54,161,24,0,0,22.5941,548.81,13.0
+5,TradeDay Fast Pass EOD,20,Uses 3 trade days per evaluation help page; marketing page says none.,239,114,120,5,0,0,47.6987,519.93,8.0
+6,Apex Rithmic EOD,20,,239,113,121,5,0,0,47.2803,1365.91,8
+7,Take Profit Trader Classic,20,,239,114,120,5,0,0,47.6987,411.67,8.0
+8,Lark Funding,20,No confirmed futures evaluation.,,,,,,,,,
+9,Elite Trader Funding EOD,20,$177 activation per secondary source; floor left uncapped in evaluation.,239,113,121,5,0,0,47.2803,589.68,8
+10,Tradeify Select,20,,239,107,127,5,0,0,44.7699,302.08,9
+11,My Funded Futures Rapid,20,Rapid without optional DLL; distinct from Rapid EOD funded product.,239,114,120,5,0,0,47.6987,438.17,8.0
+12,Bulenox Qualification Option 1,20,$148 Master fee per secondary pricing; new purchase on retry (reset does not extend access).,239,118,114,7,0,0,49.3724,502.45,8.0
+13,Alpha Futures Zero,20,,239,114,120,5,0,0,47.6987,333.25,8.0
+14,Funded Futures Network MAX Standard,20,Official account card: five $150+ days. Floor assumed to lock at start in eval.,239,100,126,13,0,0,41.841,332.79,13.0
+15,Top One Futures Elite Daily V2,20,,239,111,121,7,0,0,46.4435,357.11,9
+16,BluSky Launch to Sim Funded,20,"$99 on entering Buffer Zone; replay restarts evaluation after Buffer failure, not $250 Buffer reset. Buffer fresh balance and lock at start assumed.",239,23,120,96,114,0,9.6234,1051.61,17
+17,AquaFunded Flex Daily Loss 40%,20,$127 assigned to the lower-priced 40% option; no eval floor lock per current market-wide rules.,239,107,127,5,0,0,44.7699,283.67,9
+17,AquaFunded Flex Daily Loss 50%,20,50% option has different unverified price.,239,113,121,5,0,0,47.2803,,8
+18,YRM Prop,20,"Target, loss limit, price and current operations unverified.",,,,,,,,,
+19,DayTraders.com EOD,20,"ArcTrader; exact consistency tolerance unpublished, strict 50% replay.",239,113,121,5,0,0,47.2803,216.5,8
+20,FTMO Futures Growth,20,,239,111,121,7,0,0,46.4435,245.32,9
+21,The5ers DayTrade,20,New plan card supersedes older consistency FAQ. Third-payout refund excluded; eval lock level not specified.,239,87,147,5,0,0,36.4017,266.47,13
+22,Phidias Express to CASH monthly,20,"First funded CASH account, not live.",239,66,173,0,0,0,27.6151,1155.7,6.0
+22,Phidias Express to CASH one-time,20,"First funded CASH account, not live.",239,66,173,0,0,0,27.6151,2618.14,6.0
+22,Phidias Express to Live monthly,20,,239,14,173,52,66,0,5.8577,5448.29,13.5
+22,Phidias Express to Live one-time,20,,239,14,173,52,66,0,5.8577,12342.64,13.5
+23,FundedNext Futures Flex,20,,239,94,143,2,0,0,39.3305,271.26,8.0
+24,LucidFlex 40%,20,Modeled lower-priced DLL-on configuration; confirm $128.43 checkout pairing.,239,111,121,7,0,0,46.4435,276.53,9
+24,LucidFlex 50% add-on,20,Official 50% option includes 52% effective cushion. Add-on price not confirmed.,239,114,120,5,0,0,47.6987,,8.0
+25,Legends Trading,20,Firm identity and evaluation unresolved; not Legend Capital.,,,,,,,,,
+26,GOAT EOD 35%,20,One-minute trade/profit mix approximated from minute bars; exact review discretionary.,239,92,124,23,0,0,38.4937,340.32,12.0
+26,GOAT EOD 50%,20,One-minute trade/profit mix approximated from minute bars; exact review discretionary.,239,102,122,15,0,0,42.6778,405.36,9.0
+26,GOAT EOD no consistency,20,One-minute trade/profit mix approximated from minute bars; exact review discretionary.,239,102,122,15,0,0,42.6778,550.64,9.0
+27,The Trading Pit Futures Prime,20,Fresh purchase on retry; $79 reset does not restart the 30-day clock.,239,111,121,7,0,0,46.4435,213.16,9
+28,Purdia EOD to Sim Funded,20,First simulated funded account; later payout qualification is not required to open it. No separate eval consistency threshold found.,239,113,121,5,0,0,47.2803,422.93,8
+29,BoxcarPrime,20,No optional DLL assumed; confirm list price for that checkout option.,239,114,120,5,0,0,47.6987,377.37,8.0
+30,E8 Futures Signature,20,,239,114,120,5,0,0,47.6987,356.4,8.0
+31,Blue Guardian Futures Elite,20,No separate activation fee assumed; confirm checkout.,239,114,120,5,0,0,47.6987,485.69,8.0
+32,FuturesElite Prime,20,"$179/no activation from Futures Firm Finder (secondary); official $1,200 soft DLL and close-only floor.",239,119,103,17,0,0,49.7908,298.92,8
+33,IQ Capital Core DLL,20,"Storefront $2,000 drawdown and no-fee option; official general rules make the second DLL hit fatal. Verify contradictory Core documentation.",239,119,103,17,0,0,49.7908,1355.67,8
+33,IQ Capital Rapid,20,"Uses $2,000 EOD per product and archived plan terms; generic rules page ambiguous about Rapid.",239,115,104,20,0,0,48.1172,1402.83,9
+33,IQ Capital Flex,20,"Storefront $1,300 limit and 50%; assumes general two-strike DLL also applies to Flex. No waiver modeled.",239,119,103,17,0,0,49.7908,1395.84,8

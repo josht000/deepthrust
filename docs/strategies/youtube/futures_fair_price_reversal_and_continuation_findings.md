@@ -337,3 +337,25 @@ Best stop/target in ticks per ratio, scanning 20–100 ticks in steps of 10. Sam
 | Combined | 10.27% (90/135) | 12.96% (70/140) |
 
 At identical 100/200 sizing, combined passed 9.93% versus New York 16.16%. The earlier New York 14.46% used 249 starts. Market fills at the open allow entry-minute targets one tick through, with stop priority. Four New York 100/200 targets filled on entry across 233 signals. [Archived results](../../../results/jj_eval/databento/global/bos_summary.csv). The recovered `jj_eval --databento bos-asia|bos-london|bos-ny|bos-all` modes now use positive-drawdown eligibility; the table reflects the older full-stop rule.
+
+## VWAP reversion: funding rates and expected costs by firm
+
+The firm replay held variant `3109` fixed: one NQ contract, 08:30–11:00 ET BOS reversion, a 75% outward-body filter, rolling 60-minute VWAP distance strictly above **15 points (60 ticks)**, and a 90/270-tick stop/target. All 197 trades regenerated from the private Databento file matched the recovered run. The replay covered all 33 rows in the firm inventory, expanded to 45 plan entries. It produced rates for 42 and cost estimates for 39; missing rules or prices were not treated as zero.
+
+| Selected $50K evaluation plans | Funded within 10 sessions | Expected cost to first funded account |
+|---|---:|---:|
+| Topstep No Activation Fee | 34.94% (87/249) | $271.90 |
+| Topstep Standard | 34.94% (87/249) | $289.24 |
+| DayTraders.com EOD | 34.94% (87/249) | $291.21 |
+| The Trading Pit Futures Prime | 28.51% (71/249) | $347.20 |
+| FundedNext Futures Flex | 27.31% (68/249) | $406.27 |
+| FTMO Futures Growth | 28.51% (71/249) | $406.63 |
+| Alpha Futures Zero | 34.94% (87/249) | $466.22 |
+| Take Profit Trader Classic | 34.94% (87/249) | $554.53 |
+| TradeDay Quick Pay Intraday | 6.02% (15/249) | $2,058.40 |
+
+Topstep matched Alpha Zero and TPT Classic on the 10-session pass rate, but its No Activation Fee plan had the lowest modeled cost. At 20 sessions, all three passed 114/239 starts (47.70%); modeled costs were $199.17 for Topstep No Activation Fee, $333.25 for Alpha Zero, and $411.67 for TPT Classic.
+
+These are historical pass frequencies from overlapping starts on a year already used for strategy selection, not forecasts. Costs use standard prices and a fixed reset-or-repurchase policy, including applicable activation fees and excluding promotions. Funding means access to the first funded account, usually simulated, not a withdrawal. The 20-session comparison is a sensitivity check, not a common firm deadline.
+
+[Full plan comparison and assumptions](../../../results/jj_firm_funding/summary.md) · [CSV](../../../results/jj_firm_funding/funding_comparison.csv) · [Firm inventory and reproduction commands](../../futures_prop_firms.md#table-3-jj-vwap-funding-replay)

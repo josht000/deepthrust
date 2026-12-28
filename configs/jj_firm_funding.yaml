@@ -1,0 +1,72 @@
+# USD. Rules for the named $50K plans, not all plans sold by each firm.
+# Rules/pricing sources: docs/futures_prop_firms.md and the overrides listed here.
+plans:
+  - {row: 1, name: Topstep Standard, fee: 49, activation: 149, reset: 49, days: 2, best: 55}
+  - {row: 1, name: Topstep No Activation Fee, fee: 95, activation: 0, reset: 95, days: 2, best: 55}
+  - {row: 2, name: Earn2Trade Gauntlet Mini, fee: 170, activation: 0, reset: 80, best: 30, dll: 1100, hard_dll: true, note: "Official product page lists 60 days/reset; help center still lists monthly. $139 LiveSim fee comes out of first withdrawal, not upfront."}
+  - {row: 3, name: Earn2Trade TCP50, fee: 190, activation: 0, best: 30, dll: 1100, hard_dll: true, note: "Same official evaluation rules as Gauntlet; new purchase on retry. $139 deferred until first LiveSim withdrawal."}
+  - {row: 4, name: OneUp Standard, fee: 75, activation: 75, reset: 50, days: 10, mode: intraday, dd: 2500, best_three: true}
+  - {row: 4, name: OneUp Pro, days: 5, mode: intraday, dd: 2500, best_three: true, note: "Pro pricing not confirmed; Standard pricing not imputed."}
+  - {row: 5, name: TradeDay Quick Pay Intraday, fee: 124, activation: 0, days: 5, best: 30, mode: intraday}
+  - {row: 5, name: TradeDay Fast Pass EOD, fee: 248, activation: 0, days: 3, best: 45, note: "Uses 3 trade days per evaluation help page; marketing page says none."}
+  - {row: 6, name: Apex Rithmic EOD, fee: 599, activation: 99, lock: null, dll: 1000, expiry: 30}
+  - {row: 7, name: Take Profit Trader Classic, fee: 170, activation: 130, reset: 99, days: 3, best: 50}
+  - {row: 8, name: Lark Funding, blocked: "No confirmed futures evaluation."}
+  - {row: 9, name: Elite Trader Funding EOD, fee: 347, activation: 177, reset: 47, days: 5, dll: 1100, hard_dll: true, lock: null, note: "$177 activation per secondary source; floor left uncapped in evaluation."}
+  - {row: 10, name: Tradeify Select, fee: 165, activation: 0, reset: 109, best: 40, lock: null}
+  - {row: 11, name: My Funded Futures Rapid, fee: 209, activation: 0, days: 2, best: 50, note: "Rapid without optional DLL; distinct from Rapid EOD funded product."}
+  - {row: 12, name: Bulenox Qualification Option 1, fee: 175, activation: 148, dd: 2500, mode: intraday, lock: null, expiry: 30, note: "$148 Master fee per secondary pricing; new purchase on retry (reset does not extend access)."}
+  - {row: 13, name: Alpha Futures Zero, fee: 169, activation: 0, reset: 149, dll: 1000}
+  - {row: 14, name: Funded Futures Network MAX Standard, fee: 183, activation: 0, reset: 100, days: 5, qualify: 150, best: 40, dll: 1250, note: "Official account card: five $150+ days. Floor assumed to lock at start in eval."}
+  - {row: 15, name: Top One Futures Elite Daily V2, fee: 218, activation: 0, reset: 115, best: 40, lock: 100, dll: 1000}
+  - row: 16
+    name: BluSky Launch to Sim Funded
+    fee: 59
+    activation: 0
+    reset: 49
+    best: 55
+    gross_best: true
+    transition_fee: 99
+    second: {best: 34, gross_best: true}
+    note: "$99 on entering Buffer Zone; replay restarts evaluation after Buffer failure, not $250 Buffer reset. Buffer fresh balance and lock at start assumed."
+  - {row: 17, name: AquaFunded Flex Daily Loss 40%, fee: 127, activation: 0, best: 40, dll: 1200, hard_dll: true, lock: null, note: "$127 assigned to the lower-priced 40% option; no eval floor lock per current market-wide rules."}
+  - {row: 17, name: AquaFunded Flex Daily Loss 50%, best: 50, dll: 1200, hard_dll: true, lock: null, note: "50% option has different unverified price."}
+  - {row: 18, name: YRM Prop, blocked: "Target, loss limit, price and current operations unverified."}
+  - {row: 19, name: DayTraders.com EOD, fee: 100, activation: 5, days: 2, qualify: 200, best: 50, dll: 1250, hard_dll: true, lock: null, note: "ArcTrader; exact consistency tolerance unpublished, strict 50% replay."}
+  - {row: 20, name: FTMO Futures Growth, fee: 119, activation: 0, reset: 109, best: 40}
+  - {row: 21, name: The5ers DayTrade, fee: 97, activation: 0, days: 5, qualify: 150, lock: null, note: "New plan card supersedes older consistency FAQ. Third-payout refund excluded; eval lock level not specified."}
+  - {row: 22, name: Phidias Express to CASH monthly, fee: 278, activation: 149, target: 2500, dd: 650, mode: static, note: "First funded CASH account, not live."}
+  - {row: 22, name: Phidias Express to CASH one-time, fee: 723, activation: 0, target: 2500, dd: 650, mode: static, note: "First funded CASH account, not live."}
+  - row: 22
+    name: Phidias Express to Live monthly
+    fee: 278
+    activation: 0
+    transition_fee: 149
+    target: 2500
+    dd: 650
+    mode: static
+    second: {target: 2500, dd: 650, mode: static}
+  - row: 22
+    name: Phidias Express to Live one-time
+    fee: 723
+    activation: 0
+    target: 2500
+    dd: 650
+    mode: static
+    second: {target: 2500, dd: 650, mode: static}
+  - {row: 23, name: FundedNext Futures Flex, fee: 141.99, activation: 0, reset: 82.99, target: 2500, dd: 1500, lock: 100, best: 40, inactivity: 30}
+  - {row: 24, name: LucidFlex 40%, fee: 128.43, activation: 0, best: 40, lock: 100, dll: 1200, note: "Modeled lower-priced DLL-on configuration; confirm $128.43 checkout pairing."}
+  - {row: 24, name: LucidFlex 50% add-on, best: 52, lock: 100, dll: 1200, note: "Official 50% option includes 52% effective cushion. Add-on price not confirmed."}
+  - {row: 25, name: Legends Trading, blocked: "Firm identity and evaluation unresolved; not Legend Capital."}
+  - {row: 26, name: GOAT EOD 35%, fee: 131, activation: 0, best: 35, min_hold_share: 70, note: "One-minute trade/profit mix approximated from minute bars; exact review discretionary."}
+  - {row: 26, name: GOAT EOD 50%, fee: 173, activation: 0, best: 50, min_hold_share: 70, note: "One-minute trade/profit mix approximated from minute bars; exact review discretionary."}
+  - {row: 26, name: GOAT EOD no consistency, fee: 235, activation: 0, min_hold_share: 70, note: "One-minute trade/profit mix approximated from minute bars; exact review discretionary."}
+  - {row: 27, name: The Trading Pit Futures Prime, fee: 99, activation: 0, days: 3, best: 40, dll: 1000, expiry: 30, note: "Fresh purchase on retry; $79 reset does not restart the 30-day clock."}
+  - {row: 28, name: Purdia EOD to Sim Funded, fee: 179, activation: 130, reset: 99, days: 5, dll: 1000, lock: null, note: "First simulated funded account; later payout qualification is not required to open it. No separate eval consistency threshold found."}
+  - {row: 29, name: BoxcarPrime, fee: 180, activation: 0, lock: 100, inactivity: 30, note: "No optional DLL assumed; confirm list price for that checkout option."}
+  - {row: 30, name: E8 Futures Signature, fee: 170, activation: 0, inactivity: 7}
+  - {row: 31, name: Blue Guardian Futures Elite, fee: 231.67, activation: 0, lock: 100, dll: 1000, note: "No separate activation fee assumed; confirm checkout."}
+  - {row: 32, name: FuturesElite Prime, fee: 179, activation: 0, reset: 109, dll: 1200, close_only: true, note: "$179/no activation from Futures Firm Finder (secondary); official $1,200 soft DLL and close-only floor."}
+  - {row: 33, name: IQ Capital Core DLL, fee: 675, activation: 0, dll: 1000, dll_hard_after: 2, inactivity: 8, close_only: true, note: "Storefront $2,000 drawdown and no-fee option; official general rules make the second DLL hit fatal. Verify contradictory Core documentation."}
+  - {row: 33, name: IQ Capital Rapid, fee: 675, activation: 0, best: 40, inactivity: 8, close_only: true, note: "Uses $2,000 EOD per product and archived plan terms; generic rules page ambiguous about Rapid."}
+  - {row: 33, name: IQ Capital Flex, fee: 695, activation: 0, best: 50, dll: 1300, dll_hard_after: 2, inactivity: 8, close_only: true, note: "Storefront $1,300 limit and 50%; assumes general two-strike DLL also applies to Flex. No waiver modeled."}

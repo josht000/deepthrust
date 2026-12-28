@@ -97,3 +97,20 @@ Advertised prices observed December 27, 2026. Verify promotions at checkout. The
 - Verify Earn2Trade (#2–3) and OneUp (#4) secondary figures against dated firm agreements. Treat YRM (#18) as historical pending confirmation of operations. Verify FuturesElite (#32) initial cost.
 - Confirm Bulenox (#12) Master payout eligibility and Purdia (#28) best-day rules. Keep missing values unknown.
 - Before ranking plans, record the purchase date, fees, contract limits, loss-floor updates, payout deductions and any rule changes after withdrawal. A $3,000 target and $2,000 drawdown alone do not determine pass or payout probability.
+
+## Table 3. JJ VWAP funding replay
+
+[Funding rates and expected costs by plan](../results/jj_firm_funding/summary.md) · [CSV](../results/jj_firm_funding/funding_comparison.csv) · [Modeled rules and assumptions](../configs/jj_firm_funding.yaml)
+
+This replays the frozen `rolling60_gap15` variant (15 **points**, 60 ticks) against the evaluation plans in both inventory tables. The 10-session result uses the same restart policy as the Alpha Zero and TPT cost study; 20 sessions is a sensitivity check. It estimates first funded-account access, usually simulated, not first payout. The NQ archive and exported daily trade path remain local.
+
+Supplementary evaluation sources: [Topstep 55%](https://help.topstep.com/en/articles/8284208-consistency-at-topstep), [Earn2Trade hard/soft rules](https://help.earn2trade.com/en/articles/5941958-what-are-the-evaluation-rules), [Gauntlet price/reset](https://www.earn2trade.com/gauntlet-mini), [TCP price](https://www.earn2trade.com/trader-career-path), [TradeDay restrictions](https://tradeday.freshdesk.com/en/support/solutions/articles/103000081072-can-i-trade-news-or-data-releases-), [Tradeify Select](https://tradeify.co/plan-select-v2), [FundedNext Flex terms](https://fundednext.com/apidocs/futures-challenge-terms), [GOAT EOD](https://help.goatfundedfutures.com/en/articles/14095302-eod-challenge-specifications-rules-and-payouts) and [hold rule](https://help.goatfundedfutures.com/en/articles/14111227-what-strategies-are-prohibited), [Phidias CASH/Live phases](https://phidiaspropfirm.com/express-to-live-5-accounts), [FuturesElite loss limits](https://faq.futureselite.com/en/articles/17584380-prime-drawdown-and-daily-loss-limit) and [secondary price](https://futuresfirmfinder.net/accounts/futureselite-prime-50k), [IQ risk rules](https://www.iqcapital.io/general-rules).
+
+Reproduce in the repository root with the privately held Databento file:
+
+```powershell
+& C:\data\envs\trading_framework\Scripts\python.exe tools/import_jj_nq.py '<private path to full.dbn>'
+cargo run --locked --release --bin jj_indicators -- --funding-path
+& C:\data\envs\trading_framework\Scripts\python.exe tools/jj_firm_funding.py
+& C:\data\envs\trading_framework\Scripts\python.exe -m unittest discover -s tests -p test_jj_firm_funding.py
+```

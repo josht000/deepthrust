@@ -175,10 +175,12 @@ fn variants(filters: &Filters, grid: &Grid, expanded: bool) -> Vec<Variant> {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let export_funding = std::env::args().nth(1).as_deref() == Some("--funding-path");
     let expanded = match std::env::args().skip(1).collect::<Vec<_>>().as_slice() {
         [] => false,
         [flag] if flag == "--vwap" => true,
-        _ => return Err("Usage: jj_indicators [--vwap]".into()),
+        [flag] if flag == "--funding-path" => true,
+        _ => return Err("Usage: jj_indicators [--vwap|--funding-path]".into()),
     };
     let grid: Grid = serde_yaml::from_slice(&fs::read("configs/jj_indicators.yaml")?)?;
     let c: Config = serde_yaml::from_slice(&fs::read("configs/jj_bos.yaml")?)?;
@@ -247,6 +249,47 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             c.sessions
         )
         .into());
+    }
+    if export_funding {
+        let dir = Path::new("results/jj_firm_funding");
+        fs::create_dir_all(dir)?;
+        let mut out = csv::Writer::from_path(dir.join("daily_path.csv"))?;
+        out.write_record([
+            "date",
+            "traded",
+            "net",
+            "peak",
+            "low",
+            "benchmark_log",
+            "entry_minute",
+            "hold_bars",
+        ])?;
+        let policy = Policy {
+            entry: EntryRule::Bos,
+            stop_ticks: 90,
+            reward_ticks: 270,
+        };
+        for day in &days {
+            let trade = qualified_trade(day.bars, policy, true, 1, None, |start, i, side| {
+                day.filters["rolling60_gap15"][i] && has_outward_body(day.bars, start, i, side)
+            });
+            let day_path = trade
+                .as_ref()
+                .map(|t| Day::from_trade(t, day.bars))
+                .unwrap_or_default();
+            out.serialize((
+                &day.date,
+                day_path.traded,
+                day_path.net,
+                day_path.peak,
+                day_path.low,
+                (day.bars[149].close / day.bars[0].open).ln(),
+                trade.as_ref().map(|t| t.entry_bar),
+                trade.as_ref().map(|t| t.exit_bar - t.entry_bar),
+            ))?;
+        }
+        out.flush()?;
+        return Ok(());
     }
     let variants = variants(&days[0].filters, &grid, expanded);
     let expected = if expanded { 3376 } else { 560 };
@@ -325,11 +368,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .map(|(anchor, r)| (day.levels[anchor].mean.as_slice(), r));
             let trade = qualified_trade(day.bars, p, true, 1, levels, |start, i, side| {
                 (v.exit.is_some() || day.filters[&v.indicator][i])
-                    && (!v.body75
-                        || day.bars[start..i].iter().any(|bar| {
-                            let body = side * (bar.close - bar.open);
-                            body > 0. && body >= 0.75 * (bar.high - bar.low)
-                        }))
+                    && (!v.body75 || has_outward_body(day.bars, start, i, side))
             });
             paths.push(if let Some(t) = trade {
                 signals.serialize((
@@ -392,6 +431,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     variants_csv.flush()?;
     scores.flush()?;
     Ok(())
+}
+
+fn has_outward_body(bars: &[Bar], start: usize, i: usize, side: f64) -> bool {
+    bars[start..i].iter().any(|bar| {
+        let body = side * (bar.close - bar.open);
+        body > 0. && body >= 0.75 * (bar.high - bar.low)
+    })
 }
 
 #[cfg(test)]
