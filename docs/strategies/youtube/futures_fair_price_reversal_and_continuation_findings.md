@@ -2,6 +2,8 @@
 
 ## 0. Research Summary and Contents
 
+[Best setups: annual performance and reinvestment](#best-setups)
+
 - **Evaluation:** Keep one NQ at 90/270 ticks with the rolling 60-minute VWAP gap **above 15 points (60 ticks)**. Topstep No Activation Fee passed 87/249 overlapping 10-session starts at a modeled $271.90 per funded account.
 - **Funded control:** Keep one NQ at 90/150 ticks. The annual Topstep replay netted $6,027.37 after evaluation costs; three of seven accounts paid twice, and all seven eventually breached.
 - **Reinvestment:** $500 grew to $8,277.10 in spendable cash on the naive replay, but the portfolio peaked at three active accounts and ended at zero.
@@ -467,3 +469,146 @@ January start; identical ACH settlement and $500 sweep rules for every row. Net 
 Kaufman beat the strict hybrid in all three January columns above and led the January variable-stress grid, but beat the reversal in only four of nine start/cost comparisons. The hybrid reached five active accounts in seven of nine and beat its matched sit-out control in all nine, but trailed the reversal under all three flat-stress runs. Standalone 30-minute/10-minute continuation beat the reversal in all nine cash scenarios, with only a 1.01 raw profit factor. These nine scenarios share one historical year. Freeze the original reversal as the control and validate the shortlisted signals on another year before promoting any of them.
 
 ![Net cash versus funded-account downtime for the January variable-cost scenario](../../../results/jj_topstep_regimes/strategy_grid.svg)
+
+
+---------------------
+
+## Best setups
+
+<!-- jj-scorecard:start -->
+**2022-2026 research leaders.** Combined runner earned the most trading P&L ($84,301). Combined fixed with payout-funded expansion produced the most median net cash across 11 firms ($24,946). Neither result is a forecast. All years have been examined; there is no fresh TEST.
+
+### Fixed or runner?
+
+Median net settled cash per firm, **fixed vs runner**, with the same $1,000 expansion budget. Sum each firm's five separate annual results before taking the median. These are not pooled accounts.
+
+- **Reversal**: $4,275 vs -$3,227; fixed wins 11/11 firms.
+- **Kaufman**: $3,645 vs -$1,625; fixed wins 11/11 firms.
+- **Bull**: $6,051 vs -$583; fixed wins 10/11 firms.
+- **Bear**: $10,010 vs $4,813; fixed wins 9/11 firms.
+- **Breakout**: $9,017 vs $1,918; fixed wins 8/11 firms.
+- **VWAP breakout**: $14,524 vs $1,355; fixed wins 9/11 firms.
+- **Combined**: $24,946 vs $15,121; fixed wins 8/11 firms.
+- **One-loss**: $22,574 vs $22,393; fixed wins 8/11 firms.
+
+Fixed is the cross-firm default. The one-loss median gap is under 1%. For Topstep specifically, combined runner beat combined fixed ($57,037 vs $49,492), as did one-loss runner ($41,517 vs $38,698). For trading P&L alone runners won for bull, bear, unfiltered breakout, combined and one-loss. These choices depend on the objective and firm.
+
+**VWAP breakout: favor fixed, not a replacement for combined fixed.** With the 15:55 cutoff, the entry filter raised five-year fixed P&L from $10,854 to $23,024 (688 vs 880 trades, PF 1.12 vs 1.04). It helped in four years, but only 2024 and 2026 were profitable. The 2026 Sharpe of 2.45 stands out: that development year contributed $19,698.50, leaving $3,325.86 over 2022-25. Filtered runners earned $21,614, below unfiltered runners ($22,089). Topstep net with expansion was $19,943 filtered fixed vs $14,918 filtered runner. Lucid and AquaFunded favored the filtered runner.
+
+The original 11:00 cutoff reproduced 175 trades and $19,478.50 in 2026 (Sharpe 2.44). Its filtered fixed five-year total was $24,649 vs $10,874 without confirmation. This is a trading-only control; firm comparisons keep the later cutoff.
+
+### Annual strategy results
+
+One NQ, entries from 08:30 until before 11:00 ET. Hold until the normal exit or 15:55 ET, earlier on short days. Stops are 90 ticks. Fixed targets are 150 ticks. A runner exits at the next open after a close back through its directional rolling 60-minute VWAP band (0.5 standard deviations). No new entry while a position is open.
+
+- **Reversal** fades an outward move after a structural break, a 75% outward body and a VWAP gap above 15 points. **Kaufman** skips reversals with outward efficiency of 0.25 or higher.
+- **Bull fixed / Bull runner** buy continuation after a 10-minute rise and shallow flag. **Bear fixed / Bear runner** sell continuation after an efficient five-minute decline and flag. Both require at least 20 ticks of displacement.
+- **Breakout** buys the next open after a 10-minute gain of at least 160 ticks with efficiency >= 0.40 and a confirmation close above the prior high and the close two bars earlier. **VWAP breakout** also requires that close above the 08:30 ET anchored VWAP plus 1.5 volume-weighted standard deviations. First eligible signal per day; no flag, slope or five-minute filter. The entry band is separate from the rolling runner exit.
+- **Combined** takes reversals and flags sequentially. Only the flags switch exits; reversals stay fixed. **One-loss** stops the combined account for the morning after its first loss. No timed pause after wins. Longer holds can block later entries.
+- Standalone reversal and Kaufman runners test the same directional band as momentum, not every possible trail. It often triggers immediately: 710/771 and 397/422 trades respectively ended on the bar after entry.
+
+P&L is dollars after execution costs, before account rules. CAGR is the annualized change on a fresh $50,000 reference balance over each sampled date span, not return on evaluation fees. Sharpe uses daily P&L including flat sessions, annualized at 252. PF is gross winning trades divided by absolute losing trades after costs. Max DD is the largest daily closing equity decline in dollars. Fewer than 100 trades is limited evidence.
+
+| Strategy | Year | Trades | Win % | P&L ($) | CAGR | Sharpe | PF | Max DD ($) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Bear fixed | 2022 | 118 | 44.1% | 8,524 | +17.2% | 1.29 | 1.28 | 6,528 |
+| Bear fixed | 2023 | 122 | 36.1% | -3,866 | -7.8% | -0.61 | 0.89 | 8,104 |
+| Bear fixed | 2024 | 83 | 37.3% | -724 | -1.4% | -0.13 | 0.97 | 9,402 |
+| Bear fixed | 2025 | 89 | 38.2% | 139 | +0.3% | 0.02 | 1.01 | 6,362 |
+| Bear fixed | 2026 | 114 | 47.4% | 12,769 | +26.2% | 1.96 | 1.46 | 2,753 |
+| Bear runner | 2022 | 118 | 31.4% | 16,509 | +33.4% | 1.19 | 1.58 | 8,994 |
+| Bear runner | 2023 | 122 | 29.5% | -8,046 | -16.3% | -1.42 | 0.67 | 13,259 |
+| Bear runner | 2024 | 83 | 25.3% | -7,354 | -14.7% | -1.42 | 0.64 | 7,354 |
+| Bear runner | 2025 | 89 | 29.2% | 23,379 | +46.9% | 1.29 | 2.12 | 5,854 |
+| Bear runner | 2026 | 114 | 30.7% | 34,284 | +70.6% | 1.27 | 2.12 | 7,356 |
+| Breakout fixed | 2022 | 184 | 36.4% | -3,681 | -7.4% | -0.46 | 0.93 | 7,373 |
+| Breakout fixed | 2023 | 134 | 35.1% | -4,842 | -9.8% | -0.72 | 0.88 | 7,506 |
+| Breakout fixed | 2024 | 153 | 43.1% | 9,427 | +18.9% | 1.26 | 1.24 | 3,691 |
+| Breakout fixed | 2025 | 188 | 36.2% | -4,311 | -8.6% | -0.54 | 0.92 | 9,220 |
+| Breakout fixed | 2026 | 221 | 43.4% | 14,260 | +29.3% | 1.59 | 1.25 | 5,848 |
+| Breakout runner | 2022 | 184 | 27.2% | -9,666 | -19.5% | -0.99 | 0.81 | 10,888 |
+| Breakout runner | 2023 | 134 | 31.3% | 1,533 | +3.1% | 0.16 | 1.05 | 7,875 |
+| Breakout runner | 2024 | 153 | 34.0% | 4,937 | +9.9% | 0.54 | 1.13 | 7,008 |
+| Breakout runner | 2025 | 188 | 28.7% | -1,191 | -2.4% | -0.12 | 0.97 | 8,199 |
+| Breakout runner | 2026 | 221 | 30.3% | 26,475 | +54.5% | 1.35 | 1.44 | 9,357 |
+| Bull fixed | 2022 | 84 | 42.9% | 4,217 | +8.5% | 0.77 | 1.19 | 4,174 |
+| Bull fixed | 2023 | 95 | 40.0% | 2,616 | +5.3% | 0.45 | 1.10 | 4,356 |
+| Bull fixed | 2024 | 109 | 32.1% | -7,442 | -14.9% | -1.25 | 0.78 | 14,451 |
+| Bull fixed | 2025 | 106 | 34.9% | -4,046 | -8.1% | -0.68 | 0.87 | 6,478 |
+| Bull fixed | 2026 | 114 | 46.5% | 11,564 | +23.7% | 1.78 | 1.41 | 4,527 |
+| Bull runner | 2022 | 84 | 28.6% | -3,058 | -6.2% | -0.46 | 0.87 | 6,499 |
+| Bull runner | 2023 | 95 | 31.6% | 391 | +0.8% | 0.06 | 1.02 | 4,923 |
+| Bull runner | 2024 | 109 | 28.4% | 5,088 | +10.2% | 0.49 | 1.19 | 7,300 |
+| Bull runner | 2025 | 106 | 32.1% | 7,124 | +14.3% | 0.68 | 1.28 | 4,778 |
+| Bull runner | 2026 | 114 | 28.1% | 13,009 | +26.7% | 0.94 | 1.39 | 5,091 |
+| Combined fixed | 2022 | 354 | 42.7% | 18,922 | +38.2% | 1.73 | 1.20 | 7,910 |
+| Combined fixed | 2023 | 298 | 37.2% | -3,281 | -6.6% | -0.31 | 0.96 | 13,134 |
+| Combined fixed | 2024 | 316 | 35.1% | -10,829 | -21.7% | -1.06 | 0.88 | 17,745 |
+| Combined fixed | 2025 | 337 | 35.9% | -8,804 | -17.7% | -0.86 | 0.91 | 12,906 |
+| Combined fixed | 2026 | 414 | 45.2% | 35,400 | +72.9% | 2.79 | 1.34 | 11,171 |
+| Combined runner | 2022 | 331 | 35.0% | 19,934 | +40.3% | 1.20 | 1.23 | 8,981 |
+| Combined runner | 2023 | 291 | 31.3% | -10,175 | -20.6% | -0.98 | 0.85 | 17,567 |
+| Combined runner | 2024 | 301 | 30.2% | -5,278 | -10.6% | -0.41 | 0.93 | 11,984 |
+| Combined runner | 2025 | 308 | 32.1% | 25,256 | +50.7% | 1.17 | 1.31 | 10,376 |
+| Combined runner | 2026 | 372 | 34.4% | 54,564 | +112.7% | 1.75 | 1.53 | 8,100 |
+| Kaufman fixed | 2022 | 88 | 42.0% | 4,212 | +8.5% | 0.75 | 1.18 | 5,505 |
+| Kaufman fixed | 2023 | 57 | 35.1% | -2,050 | -4.1% | -0.47 | 0.88 | 5,726 |
+| Kaufman fixed | 2024 | 74 | 39.2% | 995 | +2.0% | 0.19 | 1.05 | 4,013 |
+| Kaufman fixed | 2025 | 89 | 39.3% | 1,344 | +2.7% | 0.24 | 1.05 | 4,129 |
+| Kaufman fixed | 2026 | 114 | 43.9% | 7,949 | +16.3% | 1.23 | 1.27 | 4,814 |
+| Kaufman runner | 2022 | 88 | 61.4% | 2,942 | +5.9% | 1.31 | 1.44 | 1,478 |
+| Kaufman runner | 2023 | 57 | 43.9% | -1,035 | -2.1% | -1.02 | 0.70 | 1,421 |
+| Kaufman runner | 2024 | 74 | 48.6% | 115 | +0.2% | 0.06 | 1.02 | 1,362 |
+| Kaufman runner | 2025 | 89 | 47.2% | 1,209 | +2.4% | 0.56 | 1.18 | 1,400 |
+| Kaufman runner | 2026 | 114 | 56.1% | 1,924 | +3.9% | 0.57 | 1.14 | 3,384 |
+| One-loss fixed | 2022 | 266 | 43.2% | 15,915 | +32.2% | 1.64 | 1.23 | 6,533 |
+| One-loss fixed | 2023 | 241 | 39.4% | 3,589 | +7.3% | 0.38 | 1.05 | 7,904 |
+| One-loss fixed | 2024 | 237 | 35.4% | -7,211 | -14.4% | -0.80 | 0.90 | 16,586 |
+| One-loss fixed | 2025 | 260 | 34.2% | -12,038 | -24.1% | -1.35 | 0.85 | 13,646 |
+| One-loss fixed | 2026 | 321 | 48.0% | 38,302 | +78.9% | 3.41 | 1.50 | 6,589 |
+| One-loss runner | 2022 | 239 | 35.1% | 20,512 | +41.5% | 1.33 | 1.34 | 7,799 |
+| One-loss runner | 2023 | 226 | 33.2% | -5,364 | -10.8% | -0.60 | 0.89 | 13,755 |
+| One-loss runner | 2024 | 217 | 28.6% | -8,775 | -17.6% | -0.95 | 0.84 | 12,224 |
+| One-loss runner | 2025 | 228 | 31.1% | 4,633 | +9.3% | 0.42 | 1.08 | 7,324 |
+| One-loss runner | 2026 | 265 | 35.8% | 53,438 | +110.4% | 1.83 | 1.77 | 6,902 |
+| Reversal fixed | 2022 | 173 | 37.6% | -1,044 | -2.1% | -0.13 | 0.98 | 8,706 |
+| Reversal fixed | 2023 | 107 | 36.4% | -2,094 | -4.2% | -0.35 | 0.93 | 6,174 |
+| Reversal fixed | 2024 | 140 | 35.7% | -3,979 | -8.0% | -0.57 | 0.90 | 8,755 |
+| Reversal fixed | 2025 | 154 | 37.0% | -1,967 | -3.9% | -0.27 | 0.96 | 7,489 |
+| Reversal fixed | 2026 | 197 | 43.7% | 13,250 | +27.2% | 1.57 | 1.26 | 7,164 |
+| Reversal runner | 2022 | 173 | 52.6% | 606 | +1.2% | 0.21 | 1.04 | 2,198 |
+| Reversal runner | 2023 | 107 | 43.0% | -2,759 | -5.6% | -1.90 | 0.62 | 3,021 |
+| Reversal runner | 2024 | 140 | 42.1% | -669 | -1.3% | -0.23 | 0.95 | 1,882 |
+| Reversal runner | 2025 | 154 | 44.2% | -852 | -1.7% | -0.27 | 0.94 | 3,700 |
+| Reversal runner | 2026 | 197 | 50.8% | -1,710 | -3.5% | -0.37 | 0.94 | 6,980 |
+| VWAP breakout fixed | 2022 | 151 | 37.7% | -591 | -1.2% | -0.08 | 0.99 | 7,904 |
+| VWAP breakout fixed | 2023 | 100 | 37.0% | -1,293 | -2.6% | -0.22 | 0.96 | 5,212 |
+| VWAP breakout fixed | 2024 | 119 | 42.9% | 6,950 | +13.9% | 1.05 | 1.22 | 4,637 |
+| VWAP breakout fixed | 2025 | 143 | 37.1% | -1,741 | -3.5% | -0.25 | 0.96 | 9,286 |
+| VWAP breakout fixed | 2026 | 175 | 47.4% | 19,698 | +40.5% | 2.45 | 1.47 | 4,472 |
+| VWAP breakout runner | 2022 | 151 | 25.8% | -8,636 | -17.4% | -0.89 | 0.82 | 11,353 |
+| VWAP breakout runner | 2023 | 100 | 33.0% | 3,952 | +8.0% | 0.45 | 1.15 | 6,243 |
+| VWAP breakout runner | 2024 | 119 | 35.3% | 2,975 | +6.0% | 0.36 | 1.09 | 10,145 |
+| VWAP breakout runner | 2025 | 143 | 28.0% | -286 | -0.6% | -0.03 | 0.99 | 12,071 |
+| VWAP breakout runner | 2026 | 175 | 27.4% | 23,609 | +48.5% | 1.26 | 1.44 | 9,345 |
+
+Combined fixed and one-loss fixed exceeded 2 Sharpe in 2026; the bear runner exceeded 2 PF in 2025 and 2026. These unusually strong years do not establish repeatability. Combined fixed lost trading money in 2023, 2024 and 2025.
+
+### Five firms with the highest net cash from funded-account growth
+
+**Same rule for every firm, not a pooled portfolio.** Start each year with $1,000. Evaluate with the original 90/270 reversal and 11:00 close. Trade combined fixed when funded. Once settled cash reaches $2,000 while funded, reserve $1,000 for the first account and transfer $1,000 once to a separate evaluation budget. Both budgets pay their own replacements and trade the same signals when funded. No third account, borrowing or reuse of pending payouts.
+
+Compared 16 setups with no expansion, $500 expansion and $1,000 expansion. Select the growth rule by median five-year net cash across all 11 firms, including failed expansions. Rank firms that reached two funded accounts by total net cash under that common rule. Dollar columns show settled cash after fees except the separate fees column. Solo is the same setup without expansion. Growth years and sessions count simultaneous funded accounts, not evaluations or replacements.
+
+| Firm | 2022 | 2023 | 2024 | 2025 | 2026 | Net total | Solo total | Fees | Growth years | Sessions with two |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Topstep XFA Standard | 7,611 | -712 | -950 | 221 | 43,322 | **49,492** | 24,874 | 7,790 | 2/5 | 168 |
+| The Trading Pit Futures Prime | 13,119 | -895 | -990 | -656 | 30,116 | **40,694** | 23,904 | 8,415 | 2/5 | 171 |
+| FTMO Futures Growth | 17,755 | -952 | -922 | 24 | 21,592 | **37,497** | 23,826 | 7,882 | 2/5 | 191 |
+| AquaFunded Flex Daily Loss | 10,273 | -553 | -889 | -542 | 26,798 | **35,087** | 22,280 | 9,906 | 2/5 | 116 |
+| LucidFlex DLL On | 9,425 | -565 | -899 | -305 | 27,412 | **35,068** | 22,291 | 9,375 | 2/5 | 109 |
+
+**The five leaders each grew to two funded accounts in only two years.** All five lost cash in 2023 and 2024. Topstep earned $43,322 of its $49,492 net in 2026. Totals sum independent annual starts, not continuous compounding. Assumed four business days and $30 per transfer; no credit for residual account profits. Modern rules are applied retrospectively. Verify simultaneous account, copy-trading, news and live-transition restrictions before relying on these scenarios.
+
+Refresh from the momentum research worktree with `python tools/jj_best_setups.py --replay`. Omit `--replay` to render saved results. Annual partition diagnostics, breakout_trades.csv, breakout_1100.csv, exit_pairs.csv and all 2,640 firm scenarios are under `results/jj_simon_futures/jj_best_setups/` there.
+<!-- jj-scorecard:end -->
